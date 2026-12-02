@@ -9,7 +9,9 @@
  * target exits non-zero naming it — and writes:
  *
  *   <out>/homebrew/Formula/babelgate.rb
- *   <out>/winget/manifests/d/dorrabbkhan/babelgate/<v>/dorrabbkhan.babelgate.*.yaml
+ *   <out>/winget/manifests/d/dorrabbkhan/babelgate/<v>/dorrabbkhan.babelgate.yaml
+ *   <out>/winget/manifests/d/dorrabbkhan/babelgate/<v>/dorrabbkhan.babelgate.installer.yaml
+ *   <out>/winget/manifests/d/dorrabbkhan/babelgate/<v>/dorrabbkhan.babelgate.locale.en-US.yaml
  *
  * so the owner can copy Formula/ into dorrabbkhan/homebrew-babelgate
  * (D3) and manifests/ into a winget-pkgs fork (D4) unchanged. <out>
@@ -94,22 +96,40 @@ export function render(
     "babelgate",
     version,
   );
+  // Output layout: the winget version manifest is exactly
+  // <PackageIdentifier>.yaml; installer and locale keep their suffixes.
   const outputs: Array<[string, string]> = [
     [
       join("homebrew", "Formula", "babelgate.rb"),
       join(REPO_ROOT, "packaging", "homebrew", "babelgate.rb.tmpl"),
     ],
-    ...["installer", "locale.en-US", "version"].map(
-      (kind): [string, string] => [
-        join(wingetDir, `dorrabbkhan.babelgate.${kind}.yaml`),
-        join(
-          REPO_ROOT,
-          "packaging",
-          "winget",
-          `dorrabbkhan.babelgate.${kind}.yaml.tmpl`,
-        ),
-      ],
-    ),
+    [
+      join(wingetDir, "dorrabbkhan.babelgate.installer.yaml"),
+      join(
+        REPO_ROOT,
+        "packaging",
+        "winget",
+        "dorrabbkhan.babelgate.installer.yaml.tmpl",
+      ),
+    ],
+    [
+      join(wingetDir, "dorrabbkhan.babelgate.locale.en-US.yaml"),
+      join(
+        REPO_ROOT,
+        "packaging",
+        "winget",
+        "dorrabbkhan.babelgate.locale.en-US.yaml.tmpl",
+      ),
+    ],
+    [
+      join(wingetDir, "dorrabbkhan.babelgate.yaml"),
+      join(
+        REPO_ROOT,
+        "packaging",
+        "winget",
+        "dorrabbkhan.babelgate.yaml.tmpl",
+      ),
+    ],
   ];
 
   const written: string[] = [];
