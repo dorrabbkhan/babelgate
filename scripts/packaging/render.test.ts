@@ -93,6 +93,24 @@ describe("scripts/packaging/render.ts (v1.6 §3.2)", () => {
     expect(formula).not.toContain(`babelgate-${VERSION}-win-x64`);
   });
 
+  it("formula urls and hashes still match SHA256SUMS", () => {
+    const out = dir();
+    render(VERSION, writeSums(allFiles()), out);
+
+    const formula = readFileSync(
+      join(out, "homebrew", "Formula", "babelgate.rb"),
+      "utf8",
+    );
+    for (const target of TARBALLS) {
+      const name = `babelgate-${VERSION}-${target}.tar.gz`;
+      const url = `${DOWNLOAD}/v${VERSION}/${name}`;
+      const escapedUrl = url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      expect(formula).toMatch(
+        new RegExp(`url "${escapedUrl}"\\n      sha256 "${hashOf(name)}"`),
+      );
+    }
+  });
+
   it("formula has no version line", () => {
     const out = dir();
     render(VERSION, writeSums(allFiles()), out);

@@ -10439,8 +10439,9 @@ Files: docs/superpowers/plans/2026-11-20-babelgate-v1.6-plan.md, docs/decisions.
 - **Tests.** Added `"version manifest is written as
   <PackageIdentifier>.yaml"`, `"no file named *.version.yaml is
   written"`, `"formula has no version line"` and `"formula desc is
-  under 80 characters"`; updated the existing winget shape and schema
-  header tests to read `dorrabbkhan.babelgate.yaml`. Before
+  under 80 characters"`; the review fix added
+  `"formula urls and hashes still match SHA256SUMS"`; updated the existing
+  winget shape and schema header tests to read `dorrabbkhan.babelgate.yaml`. Before
   implementation the six affected assertions failed for the expected
   reasons (old output name, redundant version line, 97-character
   description); after implementation all 8 tests in
