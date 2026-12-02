@@ -10149,6 +10149,16 @@ live confirmation found (owner option A, `docs/conductor/notes/v1.6/task13b.md`)
   so it has no `suggested`. Assertions are the 200 status, the
   `x-babelgate-provider` name and the source-dialect shape only —
   no prompt or completion text is asserted or printed.
+- **Live preset cases vs. spec §4 "on the edit task" (owner decision, 2026-12-02)**:
+  The live suite sends each preset's `suggested` model one minimal
+  request in each client dialect instead of running the edit task.
+  Accepted by the owner: every `suggested` value was admitted only
+  after the conductor proved it on the edit task live (v1.6 Task 8
+  entry); the live cases catch the drift that matters between releases
+  (a model renamed, retired or no longer answering through babelgate);
+  gate F re-ran the full edit task on `openrouter-free` on Linux and
+  Windows. Rule from here on: whenever a preset's `suggested` model
+  changes, the edit task is re-proven live for it before merge.
 - **`scripts/gates/first-run.sh <install-cmd> <preset> <client>`**
   (gate F): runs the install one-liner under a fresh `mktemp -d`
   HOME (with `$HOME/.local/bin` on PATH so install.sh's default
@@ -10213,12 +10223,14 @@ live confirmation found (owner option A, `docs/conductor/notes/v1.6/task13b.md`)
   |---|---|---|---|---|---|
   | Linux container (node:24) | claude-code | openrouter-free | `npm install -g ./babelgate-1.5.1.tgz` (npm pack of PR head 6907343; v1.6 binaries not yet published) | 4 | PASS |
   | Linux container (node:24) | codex | openrouter-free | `npm install -g ./babelgate-1.5.1.tgz` (npm pack of PR head 6907343; v1.6 binaries not yet published) | 5 | PASS |
-  | macOS | claude-code | per available keys | per run | not run: no Mac available (owner, 2026-12-02) | not run: no Mac available (owner, 2026-12-02) |
-  | macOS | codex | per available keys | per run | not run: no Mac available (owner, 2026-12-02) | not run: no Mac available (owner, 2026-12-02) |
+  | macOS | claude-code | per available keys | per run | not run by hand (no Mac); covered by the release workflow's `npm run test:process` on darwin-arm64 (`macos-latest`) and darwin-x64 (`macos-15-intel`); owner accepted for v1.6, 2026-12-02 | not run by hand (no Mac); covered by the release workflow's `npm run test:process` on darwin-arm64 (`macos-latest`) and darwin-x64 (`macos-15-intel`); owner accepted for v1.6, 2026-12-02 |
+  | macOS | codex | per available keys | per run | not run by hand (no Mac); covered by the release workflow's `npm run test:process` on darwin-arm64 (`macos-latest`) and darwin-x64 (`macos-15-intel`); owner accepted for v1.6, 2026-12-02 | not run by hand (no Mac); covered by the release workflow's `npm run test:process` on darwin-arm64 (`macos-latest`) and darwin-x64 (`macos-15-intel`); owner accepted for v1.6, 2026-12-02 |
   | Windows (VM, MSYS2 UCRT64) | claude-code | openrouter-free | `npm install -g ./babelgate-1.5.1.tgz` (npm pack of PR head d1566e2) | 22 | PASS (owner, 2026-12-02) |
   | Windows (VM, MSYS2 UCRT64) | codex | openrouter-free | `npm install -g ./babelgate-1.5.1.tgz` (npm pack of PR head d1566e2) | 24 | PASS (owner, 2026-12-02) |
 
   Windows history: on 2287ca8, claude-code passed (17 s) but codex failed (20 s) because the printed config.toml had an unescaped Windows path; fixed in d1566e2, and both legs re-run and passed on d1566e2 (the claude-code re-run is the first with a scratch USERPROFILE).
+
+  macOS scope: `test:process` proves the shipped binary starts and serves the replayed provider traffic on each macOS runner; it does not run Claude Code or Codex through the edit task or time a first run. The owner accepted CI as the macOS evidence for v1.6 (2026-12-02).
 
   Linux leg run by the conductor on 2026-11-25 with
   `scripts/gates/first-run.sh --docker "npm install -g ./babelgate-1.5.1.tgz" openrouter-free <client>`;
@@ -10254,6 +10266,7 @@ live confirmation found (owner option A, `docs/conductor/notes/v1.6/task13b.md`)
   route` and both suggested-model cases for openrouter-free,
   gemini-free, nvidia-nim, cerebras and deepseek. (The
   conductor's session was not permitted to run it.) The owner leg
-  on macOS also remains. The Devin sandbox had no
+  on macOS is no longer required for v1.6 (owner decision,
+  2026-12-02). The Devin sandbox had no
   Docker or client CLIs and no working network to providers;
   offline evidence above.
