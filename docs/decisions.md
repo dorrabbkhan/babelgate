@@ -10412,3 +10412,43 @@ live confirmation found (owner option A, `docs/conductor/notes/v1.6/task13b.md`)
   checked yet and are the first step of that task.
 
 Files: docs/superpowers/plans/2026-11-20-babelgate-v1.6-plan.md, docs/decisions.md, docs/roadmap.md
+
+## v1.6 Task 19 — packaging templates: winget version-manifest name, Homebrew style (spec §3.2, D3/D4) · OWNER REVIEW
+
+- **winget version-manifest filename.** Gate G evidence (2026-12-02):
+  `microsoft/winget-pkgs` manifest validation expects the version
+  manifest of a multi-file manifest to be `<PackageIdentifier>.yaml`.
+  `scripts/packaging/render.ts` now writes
+  `dorrabbkhan.babelgate.yaml`; the installer and default-locale files
+  keep `dorrabbkhan.babelgate.installer.yaml` and
+  `dorrabbkhan.babelgate.locale.en-US.yaml`. The header comment and the
+  output-layout comment name all three exact outputs. The template was
+  renamed from
+  `packaging/winget/dorrabbkhan.babelgate.version.yaml.tmpl` to
+  `packaging/winget/dorrabbkhan.babelgate.yaml.tmpl` (the plan's rename
+  option), so the template name mirrors the rendered file name.
+  `WINGET_MANIFEST_VERSION` stays `1.9.0`; nothing in the render tests
+  suggests a schema change.
+- **Homebrew formula style.** `packaging/homebrew/babelgate.rb.tmpl`
+  no longer emits the redundant `version` line: the archive URLs carry
+  `{{VERSION}}`, so Homebrew scans the version from the URL. `desc` is
+  exactly `Translate between LLM API formats; run Claude Code or Codex
+  on any model` (72 characters, under Homebrew's 80-character limit).
+  URLs and hashes are still rendered from the release `SHA256SUMS` and
+  the existing URL/hash test is unchanged.
+- **Tests.** Added `"version manifest is written as
+  <PackageIdentifier>.yaml"`, `"no file named *.version.yaml is
+  written"`, `"formula has no version line"` and `"formula desc is
+  under 80 characters"`; the review fix added
+  `"formula urls and hashes still match SHA256SUMS"`; updated the existing
+  winget shape and schema header tests to read `dorrabbkhan.babelgate.yaml`. Before
+  implementation the six affected assertions failed for the expected
+  reasons (old output name, redundant version line, 97-character
+  description); after implementation all 8 tests in
+  `scripts/packaging/render.test.ts` pass.
+- **Files outside the Files block:** none — every changed file is named
+  in the task's Files block.
+- **Recording/network step:** rendering from the real 1.6.0
+  `SHA256SUMS` and diffing against the owner's fixed tap formula and
+  `microsoft/winget-pkgs` PR #495165 (plan Step 5) is run by the
+  conductor.

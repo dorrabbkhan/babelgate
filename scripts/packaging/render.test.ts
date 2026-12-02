@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 import {
   mkdtempSync,
   readFileSync,
+  readdirSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -92,6 +93,90 @@ describe("scripts/packaging/render.ts (v1.6 §3.2)", () => {
     expect(formula).not.toContain(`babelgate-${VERSION}-win-x64`);
   });
 
+  it("formula urls and hashes still match SHA256SUMS", () => {
+    const out = dir();
+    render(VERSION, writeSums(allFiles()), out);
+
+    const formula = readFileSync(
+      join(out, "homebrew", "Formula", "babelgate.rb"),
+      "utf8",
+    );
+    for (const target of TARBALLS) {
+      const name = `babelgate-${VERSION}-${target}.tar.gz`;
+      const url = `${DOWNLOAD}/v${VERSION}/${name}`;
+      const escapedUrl = url.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      expect(formula).toMatch(
+        new RegExp(`url "${escapedUrl}"\\n      sha256 "${hashOf(name)}"`),
+      );
+    }
+  });
+
+  it("formula has no version line", () => {
+    const out = dir();
+    render(VERSION, writeSums(allFiles()), out);
+
+    const formula = readFileSync(
+      join(out, "homebrew", "Formula", "babelgate.rb"),
+      "utf8",
+    );
+    expect(formula).not.toMatch(/^\s*version\s/m);
+  });
+
+  it("formula desc is under 80 characters", () => {
+    const out = dir();
+    render(VERSION, writeSums(allFiles()), out);
+
+    const formula = readFileSync(
+      join(out, "homebrew", "Formula", "babelgate.rb"),
+      "utf8",
+    );
+    const desc = /^  desc "([^"]+)"$/m.exec(formula)?.[1];
+    expect(desc).toBe(
+      "Translate between LLM API formats; run Claude Code or Codex on any model",
+    );
+    expect(desc).toHaveLength(72);
+    expect(desc?.length).toBeLessThanOrEqual(80);
+  });
+
+  it("version manifest is written as <PackageIdentifier>.yaml", () => {
+    const out = dir();
+    render(VERSION, writeSums(allFiles()), out);
+
+    const base = join(
+      out,
+      "winget",
+      "manifests",
+      "d",
+      "dorrabbkhan",
+      "babelgate",
+      VERSION,
+    );
+    expect(readdirSync(base).sort()).toEqual([
+      "dorrabbkhan.babelgate.installer.yaml",
+      "dorrabbkhan.babelgate.locale.en-US.yaml",
+      "dorrabbkhan.babelgate.yaml",
+    ]);
+  });
+
+  it("no file named *.version.yaml is written", () => {
+    const out = dir();
+    const written = render(VERSION, writeSums(allFiles()), out);
+
+    const base = join(
+      out,
+      "winget",
+      "manifests",
+      "d",
+      "dorrabbkhan",
+      "babelgate",
+      VERSION,
+    );
+    expect(
+      readdirSync(base).some((file) => file.endsWith(".version.yaml")),
+    ).toBe(false);
+    expect(written.some((path) => path.endsWith(".version.yaml"))).toBe(false);
+  });
+
   it("winget manifest validates against schema 1.9 shape", () => {
     const out = dir();
     render(VERSION, writeSums(allFiles()), out);
@@ -134,7 +219,7 @@ describe("scripts/packaging/render.ts (v1.6 §3.2)", () => {
     );
 
     const version = parse(
-      readFileSync(join(base, "dorrabbkhan.babelgate.version.yaml"), "utf8"),
+      readFileSync(join(base, "dorrabbkhan.babelgate.yaml"), "utf8"),
     ) as Record<string, unknown>;
     expect(version.PackageIdentifier).toBe("dorrabbkhan.babelgate");
     expect(version.PackageVersion).toBe(VERSION);
@@ -176,7 +261,7 @@ describe("scripts/packaging/render.ts (v1.6 §3.2)", () => {
         "# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.9.0.schema.json",
       "dorrabbkhan.babelgate.locale.en-US.yaml":
         "# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.9.0.schema.json",
-      "dorrabbkhan.babelgate.version.yaml":
+      "dorrabbkhan.babelgate.yaml":
         "# yaml-language-server: $schema=https://aka.ms/winget-manifest.version.1.9.0.schema.json",
     };
     for (const [file, header] of Object.entries(headers)) {
