@@ -10209,10 +10209,11 @@ live confirmation found (owner option A, `docs/conductor/notes/v1.6/task13b.md`)
   |---|---|---|---|---|---|
   | Linux container (node:24) | claude-code | openrouter-free | `npm install -g ./babelgate-1.5.1.tgz` (npm pack of PR head 6907343; v1.6 binaries not yet published) | 4 | PASS |
   | Linux container (node:24) | codex | openrouter-free | `npm install -g ./babelgate-1.5.1.tgz` (npm pack of PR head 6907343; v1.6 binaries not yet published) | 5 | PASS |
-  | macOS | claude-code | per available keys | per run | PENDING (owner: macOS) | PENDING (owner: macOS) |
-  | macOS | codex | per available keys | per run | PENDING (owner: macOS) | PENDING (owner: macOS) |
-  | Windows | claude-code | per available keys | per run | PENDING (owner: Windows) | PENDING (owner: Windows) |
-  | Windows | codex | per available keys | per run | PENDING (owner: Windows) | PENDING (owner: Windows) |
+  | macOS | claude-code | per available keys | per run | not run: no Mac available (owner, 2026-12-02) | not run: no Mac available (owner, 2026-12-02) |
+  | macOS | codex | per available keys | per run | not run: no Mac available (owner, 2026-12-02) | not run: no Mac available (owner, 2026-12-02) |
+  | Windows | claude-code | openrouter-free | `npm install -g ./babelgate-1.5.1.tgz` (npm pack of 2287ca8) | 17 | PASS (owner, 2026-12-02, Windows VM, MSYS2 UCRT64) |
+  | Windows | codex | openrouter-free | `npm install -g ./babelgate-1.5.1.tgz` (npm pack of 2287ca8) | 20 | FAIL on 2287ca8: printed config.toml had an unescaped Windows path (fixed in this round); re-run PENDING (owner: Windows) |
+
 
   Linux leg run by the conductor on 2026-11-25 with
   `scripts/gates/first-run.sh --docker "npm install -g ./babelgate-1.5.1.tgz" openrouter-free <client>`;
@@ -10225,6 +10226,16 @@ live confirmation found (owner option A, `docs/conductor/notes/v1.6/task13b.md`)
 
   Windows: first-run.sh is bash; run it from Git Bash or WSL.
 
+- **Fix round 3 (owner-approved, 2026-12-02):** `codexConfigToml`
+  now prints every interpolated TOML basic-string value through
+  `JSON.stringify`, so Windows catalog paths escape their backslashes
+  instead of producing invalid TOML (`\U` is not a valid TOML escape);
+  the regression test uses a Windows path with a space.
+  `scripts/gates/first-run.sh` also exports `USERPROFILE` in Windows
+  form when `cygpath` is present, because Node's `os.homedir()` reads
+  `USERPROFILE` rather than `HOME` on Windows. `src/cli-first-run.ts`
+  and `src/cli.test.ts` are files outside the Files block, approved by
+  the owner on 2026-12-02 for this round.
 - **Files outside the Files block:** `scripts/gates/first-run.test.ts`
   — offline coverage of `--dry-run` (both clients' plan output, the
   docker re-exec command, sentinel key value never echoed), argument

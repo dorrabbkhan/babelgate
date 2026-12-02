@@ -164,22 +164,27 @@ export function usageLines(): string[] {
  * full metadata — apply_patch, reasoning levels — instead of the
  * unknown-slug fallback, owner decision A).
  */
+// JSON's escapes are all valid TOML basic-string escapes (https://toml.io/en/v1.0.0#string).
+function tomlBasicString(s: string): string {
+  return JSON.stringify(s);
+}
+
 export function codexConfigToml(
   port: number,
   model: string,
   catalogPath: string,
 ): string[] {
   return [
-    `model = "${model}"`,
+    `model = ${tomlBasicString(model)}`,
     'model_provider = "babelgate"',
     'model_reasoning_effort = "medium"',
     'model_reasoning_summary = "auto"',
     'web_search = "disabled"',
-    `model_catalog_json = "${catalogPath}"`,
+    `model_catalog_json = ${tomlBasicString(catalogPath)}`,
     "",
     "[model_providers.babelgate]",
     'name = "babelgate"',
-    `base_url = "http://localhost:${port}/v1"`,
+    `base_url = ${tomlBasicString(`http://localhost:${port}/v1`)}`,
     'wire_api = "responses"',
     'env_key = "BABELGATE_KEY"',
     "requires_openai_auth = false",

@@ -494,6 +494,19 @@ describe("cli", () => {
     }
   });
 
+  it("codex config.toml escapes a Windows catalog path", () => {
+    const toml = codexConfigToml(
+      3456,
+      "qwen/qwen3-coder",
+      String.raw`C:\Users\First Last\.babelgate\codex-model-catalog.json`,
+    ).join("\n");
+
+    expect(toml).toContain(
+      String.raw`model_catalog_json = "C:\\Users\\First Last\\.babelgate\\codex-model-catalog.json"`,
+    );
+    expect(toml).not.toContain('"C:\\U');
+  });
+
   it("codex catalog template stays in sync with examples/", () => {
     const examples = JSON.parse(
       readFileSync(

@@ -26,7 +26,10 @@
 # The whole run uses a fresh `mktemp -d` as HOME: ~/.babelgate,
 # ~/.codex, ~/.claude and the npm cache all land in scratch, so the
 # run measures a real first run and touches nothing of the caller's
-# home. Host mode requires the client binary (claude / codex) on
+# home. On Windows (Git Bash / MSYS2, where cygpath exists)
+# USERPROFILE is also set to the Windows form of that scratch home,
+# because Node's os.homedir() reads USERPROFILE rather than HOME
+# there. Host mode requires the client binary (claude / codex) on
 # PATH — the gate measures babelgate's setup, not the client's
 # install, like a stranger who already has the client.
 #
@@ -174,6 +177,10 @@ done
 
 work="$(mktemp -d)"
 export HOME="$work/home"
+if command -v cygpath >/dev/null 2>&1; then
+  USERPROFILE="$(cygpath -w "$HOME")"
+  export USERPROFILE
+fi
 export PATH="$HOME/.local/bin:$PATH"
 npm_cache="$work/npm-cache"
 export npm_config_cache="$npm_cache"
