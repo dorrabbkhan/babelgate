@@ -72,6 +72,7 @@ site/index.html, site/style.css, scripts/site/build-site.ts, docs/conductor/patc
 tests/live/*.live.test.ts, scripts/gates/first-run.sh                                    (T17)
 CHANGELOG.md, package.json version                                                       (T18)
 scripts/packaging/render.ts, render.test.ts, packaging/homebrew/babelgate.rb.tmpl, packaging/winget/*.yaml.tmpl   (T19)
+src/cli-presets.ts, src/cli-presets.test.ts   (T20)
 ```
 
 ## Task Index
@@ -106,6 +107,7 @@ scripts/packaging/render.ts, render.test.ts, packaging/homebrew/babelgate.rb.tmp
 | 17 | Live cases; gates E and F | 2, 6, 8, 14 | OWNER REVIEW | Opus | Judges release evidence |
 | 18 | CHANGELOG, `1.6.0`; gate G | 5, 6, 16, 17 | OWNER GATE | Sonnet | Release chore |
 | 19 | Packaging templates: winget version-manifest name, Homebrew style | 6 | OWNER REVIEW (packaging) | Sonnet | Templates and one render change with seeded tests |
+| 20 | `babelgate presets` output is ASCII (Windows consoles) | 8 | OWNER REVIEW | Sonnet | One string and its test |
 
 ---
 
@@ -576,3 +578,20 @@ Found by the owner in gate G (2026-12-02), recorded in `docs/decisions.md` (Task
 - [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4:** `./scripts/check.sh` → PASS.
 - [ ] **Step 5 (conductor):** run `render.ts` on the real 1.6.0 `SHA256SUMS`; `diff -r` against the owner's fixed tap formula and the PR #495165 manifests: only the file names, the removed `version` line and `desc` may differ. Put the diff in the PR body.
 - **Commit** `fix(packaging): winget version manifest name; Homebrew formula style`.
+
+### Task 20: `babelgate presets` output is ASCII (Windows consoles) · OWNER REVIEW
+
+Found by the owner in gate G (2026-12-02), recorded in `docs/decisions.md` (Task 18, "Gate G results"). On a Windows PowerShell console with a legacy code page, `babelgate presets` prints the `—` in every row as `Γ��` (UTF-8 bytes shown in the wrong code page). It is the first thing a Windows user may run after install. Product code, one string; no wire format, no config, no dependency.
+
+**Evidence.** `src/cli-presets.ts:25` builds each row with `` ` — ${preset.docs} (verified ${preset.verified})` ``. A scan of `src/cli.ts`, `src/cli-presets.ts` and `src/cli-first-run.ts` finds no other non-ASCII character in a string that is printed (the rest are code comments).
+
+**Files:**
+- Modify: `src/cli-presets.ts`, `src/cli-presets.test.ts`, `docs/decisions.md`; and any doc that quotes a `babelgate presets` row (README, `docs/reference.md`, recipes): grep for `(tier ` and update the quoted row, naming each file in decisions.md by full path.
+
+**Changes:**
+- Print ` - ` (ASCII hyphen) between the preset summary and the docs URL, so the row reads `name (tier ..., suggested ...) - <docs url> (verified <date>)`.
+- Do not change any other output, the order of rows, or `formatPresetList`'s signature.
+
+- [ ] **Step 1: Tests.** `"preset list rows contain only ASCII"` (every line of `formatPresetList` output matches `/^[\x00-\x7F]*$/`; assert over the full list, not a sample), `"preset list row format is name, summary, hyphen, docs URL, verified date"` (one exact expected row).
+- [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4:** `./scripts/check.sh` → PASS.
+- **Commit** `fix(cli): ASCII separator in babelgate presets output`.

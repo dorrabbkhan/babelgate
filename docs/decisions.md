@@ -10353,7 +10353,14 @@ live confirmation found (owner option A, `docs/conductor/notes/v1.6/task13b.md`)
     babelgate-1.6.0-linux-x64.tar.gz (expected 1e81a1a5…, got
     1c57833a…) - aborted, nothing installed`, exit 1, and the install
     dir stayed empty (the cosign-failure path was not exercised).
-    `install.ps1` on Windows was not run.
+    **`install.ps1` on Windows (owner, `-Version 1.6.0 -Dir <tmp>`):**
+    installed `babelgate.exe`, which prints `babelgate 1.6.0`;
+    `babelgate presets` runs. cosign was not installed on that
+    machine, so the installer printed its "signature not verified"
+    note and checked the SHA-256 only (the cosign path on Windows was
+    not exercised). In that PowerShell console the `—` in the
+    `babelgate presets` lines prints as `Γ��` (UTF-8 shown in a legacy
+    code page).
   - **Homebrew:** tap `dorrabbkhan/homebrew-babelgate`, commit
     `4442235` (formula 1.6.0, rendered by `scripts/packaging/render.ts`
     from the signed `SHA256SUMS`; conductor re-check: the four archive
@@ -10372,8 +10379,12 @@ live confirmation found (owner option A, `docs/conductor/notes/v1.6/task13b.md`)
     named the version manifest wrongly (task 6 never ran `winget
     validate`). The owner renamed the file on the PR branch, and the
     PR was open with labels `New-Package` and `Validation-Guide` at the
-    last check. Not merged yet; the remaining validation checks have
-    not been seen to pass.
+    last check.
+    **`winget validate --manifest` on Windows: PASS
+    (owner)** for the fixed three files (`dorrabbkhan.babelgate.yaml`,
+    `.installer.yaml`, `.locale.en-US.yaml`, schema 1.9.0). `winget
+    install --manifest` was not run. Not merged yet; the remaining
+    pipeline checks have not been seen to pass.
   - **GitHub Pages:** enabled (source: GitHub Actions); the `pages`
     workflow run by `workflow_dispatch` on 2026-12-02 finished
     `success`. Site URL `https://dorrabbkhan.github.io/babelgate/`;
@@ -10389,7 +10400,7 @@ live confirmation found (owner option A, `docs/conductor/notes/v1.6/task13b.md`)
     in the templates is still accepted; (4) `prom-client` (a runtime
     dependency) is deprecated upstream in favour of
     `@prometheus-io/client`: decide whether to move, which would be a
-    runtime-dependency change and so owner-reviewed.
+    runtime-dependency change and so owner-reviewed; (5) `babelgate presets` prints `—` as `Γ��` in a Windows PowerShell console with a legacy code page: use ASCII in CLI output (plan Task 20).
 
 ## Owner decision 2026-12-02 — `prom-client` deprecation deferred to v2.0
 
