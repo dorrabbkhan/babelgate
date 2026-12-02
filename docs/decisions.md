@@ -10211,9 +10211,10 @@ live confirmation found (owner option A, `docs/conductor/notes/v1.6/task13b.md`)
   | Linux container (node:24) | codex | openrouter-free | `npm install -g ./babelgate-1.5.1.tgz` (npm pack of PR head 6907343; v1.6 binaries not yet published) | 5 | PASS |
   | macOS | claude-code | per available keys | per run | not run: no Mac available (owner, 2026-12-02) | not run: no Mac available (owner, 2026-12-02) |
   | macOS | codex | per available keys | per run | not run: no Mac available (owner, 2026-12-02) | not run: no Mac available (owner, 2026-12-02) |
-  | Windows | claude-code | openrouter-free | `npm install -g ./babelgate-1.5.1.tgz` (npm pack of 2287ca8) | 17 | PASS (owner, 2026-12-02, Windows VM, MSYS2 UCRT64) |
-  | Windows | codex | openrouter-free | `npm install -g ./babelgate-1.5.1.tgz` (npm pack of 2287ca8) | 20 | FAIL on 2287ca8: printed config.toml had an unescaped Windows path (fixed in this round); re-run PENDING (owner: Windows) |
+  | Windows (VM, MSYS2 UCRT64) | claude-code | openrouter-free | `npm install -g ./babelgate-1.5.1.tgz` (npm pack of PR head d1566e2) | 22 | PASS (owner, 2026-12-02) |
+  | Windows (VM, MSYS2 UCRT64) | codex | openrouter-free | `npm install -g ./babelgate-1.5.1.tgz` (npm pack of PR head d1566e2) | 24 | PASS (owner, 2026-12-02) |
 
+  Windows history: on 2287ca8, claude-code passed (17 s) but codex failed (20 s) because the printed config.toml had an unescaped Windows path; fixed in d1566e2, and both legs re-run and passed on d1566e2 (the claude-code re-run is the first with a scratch USERPROFILE).
 
   Linux leg run by the conductor on 2026-11-25 with
   `scripts/gates/first-run.sh --docker "npm install -g ./babelgate-1.5.1.tgz" openrouter-free <client>`;
@@ -10245,7 +10246,7 @@ live confirmation found (owner option A, `docs/conductor/notes/v1.6/task13b.md`)
   is done (see the Gate F table). `npm run test:live` with
   provider keys (the new preset cases and the forced-429 case
   against a real Ollama fallback) is PENDING (owner): the
-  conductor's session was not permitted to run it. The owner legs
-  on macOS and Windows also remain. The Devin sandbox had no
+  conductor's session was not permitted to run it. The owner leg
+  on macOS also remains. The Devin sandbox had no
   Docker or client CLIs and no working network to providers;
   offline evidence above.
