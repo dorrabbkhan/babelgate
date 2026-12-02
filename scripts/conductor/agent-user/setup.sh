@@ -126,9 +126,20 @@ as_agent systemctl --user start babelgate-app-token.service
 echo "timer: $(as_agent systemctl --user is-active babelgate-app-token.timer)"
 
 step "4. rootless Docker for $AGENT"
-if [ ! -e /etc/apparmor.d/usr.bin.rootlesskit ] && [ -x /usr/bin/rootlesskit ] && [ -d /etc/apparmor.d ]; then
-  # Ubuntu 24.04+ restricts unprivileged user namespaces; Docker's rootless
-  # docs give this profile for a packaged rootlesskit.
+# Ubuntu 24.04+ restricts unprivileged user namespaces, so rootlesskit needs
+# a profile with `userns`. Newer Ubuntu ships one (/etc/apparmor.d/rootlesskit).
+# A second profile for the same path makes the exec ambiguous and rootlesskit
+# fails with "fork/exec /proc/self/exe: permission denied", so add Docker's
+# profile only when no other profile attaches to /usr/bin/rootlesskit.
+other_profiles="$(grep -lE '^[^#]*/usr/bin/rootlesskit[[:space:]]' /etc/apparmor.d/* 2>/dev/null | grep -vx /etc/apparmor.d/usr.bin.rootlesskit || true)"
+if [ -n "$other_profiles" ] && [ -e /etc/apparmor.d/usr.bin.rootlesskit ]; then
+  # An earlier run of this script added a duplicate: unload and remove it.
+  apparmor_parser -R /etc/apparmor.d/usr.bin.rootlesskit 2>/dev/null || true
+  rm -f /etc/apparmor.d/usr.bin.rootlesskit
+  echo "removed the duplicate /etc/apparmor.d/usr.bin.rootlesskit (using $other_profiles)"
+fi
+if [ -z "$other_profiles" ] && [ ! -e /etc/apparmor.d/usr.bin.rootlesskit ] && [ -x /usr/bin/rootlesskit ] && [ -d /etc/apparmor.d ]; then
+  # Docker's rootless docs give this profile for a packaged rootlesskit.
   cat >/etc/apparmor.d/usr.bin.rootlesskit <<'EOF'
 abi <abi/4.0>,
 include <tunables/global>
