@@ -1,11 +1,11 @@
 # babelgate roadmap
 
-**Status:** v1.5 released — Correct everywhere: reasoning and media carried across all five client
-formats, a same-format shim with provider presets and declared gaps for native Anthropic endpoints,
-minimal OpenAI-format embeddings, and published proof — a generated compatibility matrix, a weekly
-client-release replay and cosign-signed releases with SBOMs.
-**Next:** v1.6 ("One command, free to start"), **the launch version**: the public launch was held for it
-on purpose. Last revised 2026-11-20. Reasoning behind this roadmap: the 2026-10-26 roadmap design spec and
+**Status:** v1.6 released — One command, free to start: single-file signed binaries and installers,
+free and cheap provider presets with a one-command first run for Claude Code and Codex, a passive
+circuit breaker, an opt-in exact-match response cache, hardened client-release replay, and launch-ready
+docs plus a plain-language landing page.
+**Next:** the public launch and its 60-day signals; Phase 3 starts with v2.0 ("Plugin API and multiple
+keys") when those signals say to proceed. Last revised 2026-11-20. Reasoning behind this roadmap: the 2026-10-26 roadmap design spec and
 the 2026-11-04 and 2026-11-16 revision specs in `docs/superpowers/specs/`; market evidence in
 `docs/research/2026-11-16-market-analysis.md` and the 2026-11-20 market and vision check in
 `docs/research/2026-11-20-market-check.md`.

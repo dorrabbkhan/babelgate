@@ -10270,3 +10270,36 @@ live confirmation found (owner option A, `docs/conductor/notes/v1.6/task13b.md`)
   2026-12-02). The Devin sandbox had no
   Docker or client CLIs and no working network to providers;
   offline evidence above.
+
+## v1.6 Task 18 — CHANGELOG, roadmap, 1.6.0 (2026-12-02) · OWNER GATE
+
+- **Version `1.6.0`** set with `npm version 1.6.0 --no-git-tag-version`:
+  `package.json` and the two root `"version"` entries of
+  `package-lock.json` only; no dependency or lockfile package entry moved.
+  The root `dependencies` object is byte-identical to v1.5.1's (11 direct
+  runtime dependencies); clean `--omit=dev` installs of the v1.5.1 and
+  1.6.0 package files both produced 107 installed production packages
+  (`npm ls --omit=dev --all --parseable`, excluding the root line), so
+  the runtime dependency count did not grow.
+- **CHANGELOG `## [1.6.0] - 2026-12-02`** uses the plan's user-facing
+  language: single-file binaries and verified installers, free/cheap
+  presets and the one-command first run, the passive circuit breaker,
+  the opt-in exact-match response cache, `between_tools`, recipes and
+  launch material; changed proof/replay behaviour; the user-visible
+  fixes from Tasks 8a/8b/8c, 13c and 17; and known limitations. The
+  summary states that the direct runtime dependency count is unchanged
+  at 11 (binary tooling and SDK examples are dev-only). Compare links:
+  `[Unreleased]` → `v1.6.0...HEAD`, `[1.6.0]` → `v1.5.1...v1.6.0`.
+- **Roadmap** per the task: status "v1.6 released — …" and next "the
+  public launch and its 60-day signals; Phase 3 starts with v2.0";
+  "Last revised 2026-11-20" unchanged (that is the revision spec's
+  date, not the release date).
+- **Files outside the Files block:** `docs/decisions.md` — this entry,
+  required by the repository workflow. No product, test or workflow file
+  outside the task's Files block changed.
+- **Owner steps after merge** (plan Step 4, gate G; not done here): tag
+  `v1.6.0`; let the release workflow build the five platform archives,
+  `SHA256SUMS`, cosign bundles and SBOM; attach and verify them;
+  verify `install.sh` and Homebrew fetch the published release; submit
+  winget; publish npm and GHCR as in v1.5 gate D; enable Pages; post
+  the launch.
