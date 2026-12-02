@@ -40,6 +40,36 @@ describe("babelgate presets (v1.6 spec §3.3)", () => {
     expect(printed).toEqual(lines);
   });
 
+  it("preset list rows contain only ASCII", () => {
+    const lines = formatPresetList(PROVIDER_PRESETS);
+    expect(lines).toHaveLength(PRESET_NAMES.length);
+    for (const line of lines) {
+      expect(line).toMatch(/^[\x00-\x7F]*$/);
+    }
+  });
+
+  it("preset list row format is name, summary, hyphen, docs URL, verified date", () => {
+    const rows = formatPresetList({
+      "example-free": {
+        type: "openai",
+        tier: "free",
+        base_url: "https://provider.example",
+        api_key_env: "EXAMPLE_API_KEY",
+        gaps: [],
+        suggested: {
+          "claude-code": "model-a",
+          codex: "model-b",
+        },
+        docs: "https://provider.example/docs",
+        verified: "2026-01-02",
+      },
+    });
+
+    expect(rows).toEqual([
+      "example-free (tier free, key env EXAMPLE_API_KEY, suggested model-a, model-b) - https://provider.example/docs (verified 2026-01-02)",
+    ]);
+  });
+
   it("presets is the only positional command", () => {
     expect(parseCliArgs(["presets"])).toEqual({ command: "presets" });
     expect(() => parseCliArgs(["bogus"])).toThrow(/bogus/);

@@ -10452,3 +10452,27 @@ Files: docs/superpowers/plans/2026-11-20-babelgate-v1.6-plan.md, docs/decisions.
   `SHA256SUMS` and diffing against the owner's fixed tap formula and
   `microsoft/winget-pkgs` PR #495165 (plan Step 5) is run by the
   conductor.
+
+## v1.6 Task 20 — `babelgate presets` output is ASCII (Windows consoles) · OWNER REVIEW
+
+- **ASCII separator.** `src/cli-presets.ts` now joins the preset summary
+  and docs URL with ` - ` instead of ` — `; row order,
+  `formatPresetList`'s signature and every other part of the output are
+  unchanged. This answers the owner's gate-G evidence that the em dash
+  printed as `Γ��` in a Windows PowerShell console using a legacy code
+  page. A scan of `src/cli.ts`, `src/cli-presets.ts` and
+  `src/cli-first-run.ts` still finds non-ASCII characters only in code
+  comments, not in strings printed by the CLI.
+- **Tests.** Added `"preset list rows contain only ASCII"` over the full
+  `PROVIDER_PRESETS` list and `"preset list row format is name, summary,
+  hyphen, docs URL, verified date"` with one exact row. Before the fix
+  both failed on the em dash; after it all four tests in
+  `src/cli-presets.test.ts` pass.
+- **Quoted rows in docs.** The `(tier ` scan found no quoted
+  `babelgate presets` rows in `README.md`, `docs/reference.md`,
+  `docs/recipes/` or the other user docs, so no doc row needed an
+  update. The remaining matches are the v1.6 plan/spec text, historical
+  `docs/decisions.md` entries, source code and tests/scripts rather than
+  documentation quoting the command's output.
+- **Files outside the Files block:** none — every changed file is named
+  in the task's Files block.
