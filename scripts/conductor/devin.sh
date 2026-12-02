@@ -15,7 +15,11 @@ main() {
   KIND="$1"; VER="$2"; N="$3"; EXTRA="${4:-}"
   DIR="$HOME/babelgate-conductor/${VER}-task${N}"; mkdir -p "$DIR"
   STAMP="$(date +%Y%m%d-%H%M%S)"
-  DEVIN_CMD=(devin --sandbox -p)
+  # The model is explicit, never the Devin config default: a default changed in Devin Desktop
+  # would otherwise switch the conductor's model silently, and the saved output could not say
+  # which model wrote a PR. DEVIN_MODEL overrides; `devin models` lists the ids.
+  MODEL="${DEVIN_MODEL:-swe-2-1-max}"
+  DEVIN_CMD=(devin --sandbox -p --model "$MODEL")
   # Devin acts as the babelgate-conductor GitHub App, never as the owner.
   # shellcheck disable=SC1091
   source "$(dirname "$0")/app-env.sh"
@@ -61,7 +65,9 @@ main() {
   # spec §3.0.2: stdout is only the session's last 30 lines plus its
   # PR_URL:/STOP: line; the full output stays in the saved .out.md.
   set +e
-  ( cd "$REPO_DIR" && "${DEVIN_CMD[@]}" --prompt-file "$PROMPT" ) >"$OUT" 2>&1
+  # First line of every saved output: the model that ran the session.
+  echo ">>> devin.sh: model $MODEL" >"$OUT"
+  ( cd "$REPO_DIR" && "${DEVIN_CMD[@]}" --prompt-file "$PROMPT" ) >>"$OUT" 2>&1
   rc=$?
   set -e
   restore_checkout
