@@ -7,6 +7,156 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-02
+
+"One command, free to start": babelgate installs as a single-file
+binary on macOS, Linux and Windows (with `npx` and Docker still
+available), and a new user can start Claude Code or Codex on a free
+or cheap provider with one babelgate command plus the printed
+configuration lines. The release also makes the public proof harder
+to break: the tested binary is the shipped binary, the
+weekly client replay ignores harmless JSON Schema edits while still
+failing real wire changes, and releases carry checksums, cosign
+signatures and an SBOM. The direct runtime dependency count is
+unchanged at 11; binary tooling and SDK example packages are
+development dependencies only.
+
+### Added
+
+- **Single-file binaries and verified installers.** Release builds
+  produce a Node single-executable binary for `linux-x64`,
+  `linux-arm64`, `darwin-arm64`, `darwin-x64` and `win-x64`. The `/ui`
+  bundle is embedded in the binary, `babelgate --version` prints the
+  release version, and the process-level suite runs against the exact
+  binary on each native release runner before the release files are
+  staged. `install/install.sh` and `install/install.ps1` download the
+  archive for the platform, check it against the release's
+  `SHA256SUMS`, verify its cosign Sigstore bundle when cosign is on
+  PATH, and install without `sudo` to `~/.local/bin` or
+  `%LOCALAPPDATA%\babelgate\bin`; a checksum or signature failure
+  aborts and leaves no partial or replaced binary behind. A Homebrew
+  formula and winget manifests are prepared, while `npx babelgate` and
+  the Docker image remain supported.
+- **Free and cheap provider presets, with a one-command first run.**
+  `babelgate presets` lists every preset with its tier, key variable,
+  provider documentation and verification date; the new free-tier presets
+  are `openrouter-free`, `gemini-free`, `groq`, `nvidia-nim` and
+  `cerebras`, with `deepseek` as the cheap one. `--provider <preset>`
+  fills the target type, base URL, key variable and output-token cap
+  without a YAML file; the key is read through the variable named by
+  `TARGET_API_KEY_ENV`, never copied into another variable. Combined with
+  `--preset claude-code` or `--preset codex`, the preset's proven
+  suggested model is used unless `--model` overrides it. A missing key
+  prints the provider's sign-up link and exits before listening.
+  `--preset claude-code` prints the export lines Claude Code needs;
+  `--preset codex` writes the model catalog under `~/.babelgate` and
+  prints the `config.toml` block to paste. A model is listed as
+  suggested only after passing the edit-task gate through babelgate, and
+  "free" always means per the provider's own docs on the verification
+  date. A port already in use exits 1 with one line naming the port and
+  the `--port` flag, not a stack trace.
+- **Passive circuit breaker.** Consecutive retryable upstream failures
+  open a per-target breaker (default 3 failures, a 30 second cool-down
+  doubling to 5 minutes). Open targets are skipped in fallback order,
+  one success closes the breaker, and a request whose every target is
+  open still tries the first one rather than being refused locally.
+  A 429 from a free-tier preset carries a hint naming the preset and
+  its provider documentation. Breaker state is in memory per process,
+  visible in `/ui` routing and Prometheus metrics, and tunable with
+  `circuit_breaker:` or `CIRCUIT_BREAKER=off`.
+- **Opt-in exact-match response cache.** `cache:` in YAML or `CACHE=on`
+  enables a small in-memory LRU cache keyed by the canonical request
+  and the routed provider/model. Unary and streaming responses can
+  replay each other in the asking client's format; `tool_choice`,
+  tools, `response_format` and reasoning configuration all participate
+  in the key. Errors, streams that end early, tool calls cut off by the
+  output limit, and requests with `temperature > 0` are never cached
+  unless `cache.ignore_temperature` is set. Hits send
+  `x-babelgate-cache: hit` and `x-babelgate-attempts: 0`, cost $0, and
+  show a cache-hit badge in `/ui`. The cache store itself is memory-only.
+- **Anthropic `between_tools` thinking.** Claude Sonnet 5.5's
+  `thinking: {type: "between_tools"}` decodes to canonical reasoning
+  with the request's `output_config.effort` when present (Anthropic's
+  documented default, `high`, otherwise) and a visible
+  `thinking_mode_mapped` note. Anthropic targets receive the target
+  model's normal adaptive-thinking controls; same-format pass-through
+  keeps the client's bytes unchanged.
+- **More client recipes, including CI-checked SDK examples.** New
+  recipe pages cover Cursor, Continue, Aider and Open WebUI, plus
+  LangChain, LlamaIndex, the Vercel AI SDK and Ollama-only apps on
+  cloud models. The SDK recipes have examples under `examples/sdk/`
+  exercised in CI against the mocked upstreams; the app recipes name
+  the client versions and evidence they were checked against, including
+  where end-to-end verification is still missing. The Claude Code and
+  Codex recipes now include the free-preset first run.
+- **Launch documentation and landing page.** The README leads with
+  install, the free first run and the public proof; the long reference
+  moved to `docs/reference.md`. A single static landing page under
+  `site/` explains the product in plain language and generates its
+  compatibility table and "last checked" line from the test matrix and
+  replay evidence rather than hand-typed claims.
+
+### Changed
+
+- **The weekly client-release replay is hardened against harmless
+  client releases.** The shape diff no longer descends into JSON Schema
+  contents inside tool or structured-output definitions, so a Claude
+  Code release that only edits a built-in tool schema does not require
+  a fixture-only emergency PR. New tools, content block or input item
+  types, stream event types, top-level request keys and keys inside
+  known blocks still fail the replay. The Codex recorder pin moved to
+  0.171.0; gate E later passed on Claude Code 2.1.332 and Codex
+  0.172.0.
+- **`/ui` is more honest about routing and cost.** The Routing view
+  shows live breaker state, request rows mark response-cache hits, and
+  routes on free-tier presets label the price as free per the
+  provider's dated documentation instead of trusting a bundled price.
+
+### Fixed
+
+- **Failed requests reach the Inspector immediately.** The `/ui`
+  request API flushes queued usage rows before reading, so a request
+  that failed moments ago can be inspected instead of disappearing
+  until the next batch flush.
+- **Chat encoding no longer emits empty assistant messages.** Replayed
+  histories that contain only dropped reasoning, or adjacent assistant
+  text and tool-call items, encode as valid Chat messages instead of
+  `{role: "assistant", content: null}`. This removes the DeepSeek 400s
+  seen in Codex and Claude Code multi-turn runs.
+- **DeepSeek structured-output requests degrade explicitly.** The
+  `deepseek` preset declares the new `json_schema` gap: a Chat
+  `json_schema` request is sent as `json_object` with the schema carried
+  in an added system instruction and a `response_format_downgraded`
+  note, instead of failing upstream with a 400.
+- **Reasoning passback works where the provider requires it.** The
+  `openrouter-free` and `deepseek` presets set `reasoning_passback`, so
+  prior-turn `reasoning_content` is sent back to the provider on later
+  tool-loop turns for providers that document or require that field. An
+  explicit `reasoning_passback: false` on a provider entry still wins.
+- **The Codex first run works on Windows paths.** Generated TOML
+  escapes catalog paths correctly, including Windows paths with spaces.
+
+### Known limitations
+
+- **Free-tier capacity is the provider's, not babelgate's.** Limits can
+  change or be exhausted; every preset links the provider documentation
+  and verification date, and presets with no model proven on the edit
+  task ship without a client-specific suggestion.
+- **The binaries are not Apple-notarized or Microsoft
+  Authenticode-signed.** Verify the SHA-256 checksum and cosign bundle as
+  documented in `SECURITY.md`; direct downloads can still show Gatekeeper
+  or SmartScreen prompts. The winget manifests are prepared; submission
+  to winget-pkgs happens at publish, so winget availability may lag the
+  GitHub release.
+- **The breaker and cache are deliberately small.** Breaker state is
+  per process and in memory, with no active health probes; the cache is
+  exact-match, in-memory, off by default and intended for CI or test
+  suites rather than semantic reuse.
+- **Cursor setup is documented but not verified end to end on Cursor's
+  free plan** — Cursor refused the custom model before sending a
+  request in the hand check. Continue, Aider and Open WebUI carry the
+  client versions that were verified.
+
 ## [1.5.1] - 2026-11-20
 
 Dependency security patch. No code or behaviour changes.
@@ -666,7 +816,8 @@ gets the repository ready for outside contributors.
 - **Ollama `thinking` output is dropped** by the proxy (the canonical
   format has no field for it); planned for v1.1.
 
-[Unreleased]: https://github.com/dorrabbkhan/babelgate/compare/v1.5.1...HEAD
+[Unreleased]: https://github.com/dorrabbkhan/babelgate/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/dorrabbkhan/babelgate/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/dorrabbkhan/babelgate/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/dorrabbkhan/babelgate/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/dorrabbkhan/babelgate/compare/v1.3.0...v1.4.0
