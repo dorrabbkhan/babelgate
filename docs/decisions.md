@@ -10303,3 +10303,74 @@ live confirmation found (owner option A, `docs/conductor/notes/v1.6/task13b.md`)
   verify `install.sh` and Homebrew fetch the published release; submit
   winget; publish npm and GHCR as in v1.5 gate D; enable Pages; post
   the launch.
+- **Gate G results (2026-12-02, steps run by the owner after the Task 18
+  merge; lines marked "conductor re-check" were repeated by the
+  conductor from public data, the rest are the owner's terminal output
+  as reported):**
+  - Tag `v1.6.0` on `ddb602a` (merge of PR #199); the `Release`
+    workflow run `46898485812` finished `success`.
+  - **GHCR image** `ghcr.io/dorrabbkhan/babelgate:1.6.0`, digest
+    `sha256:03eb3b86e7c9e0e76ae10a5455292ca9bf7babce46e38c399b1aa38417dedc28`.
+    **`cosign verify`: PASS** against the `release.yml@refs/tags/v*`
+    identity and the GitHub Actions OIDC issuer (claims validated,
+    transparency-log entry verified offline, certificate chain
+    verified).
+  - **Release files, checksums (conductor re-check):** `sha256sum
+    --check --ignore-missing SHA256SUMS` on the downloaded
+    `release-files` artifact: OK for all five archives
+    (`darwin-arm64`, `darwin-x64`, `linux-arm64`, `linux-x64`,
+    `win-x64.zip`) and `babelgate-1.6.0.cdx.json`. The SBOM is the
+    CI-generated one (the `release-files` job).
+  - **Not recorded here:** the per-file `cosign verify-blob` results
+    for the five archives and `SHA256SUMS`, and the list of assets on
+    the GitHub release. The owner's blob-verification output was not
+    captured, and the conductor's `gh release view` was denied. The
+    Linux installer run below downloaded its archive from the release.
+  - **npm** (conductor re-check): `babelgate@1.6.0` is on the registry,
+    dist-tag `latest` = `1.6.0`, integrity
+    `sha512-lZAOXTauK+NYgL0/UOwTYfumYjcKmmuIhUJsj4Kik3j+HYq0uij08OZWRPqhrjg78n0Kb+DLDh+WhCRXfKbv1A=`.
+    `npm audit signatures` and `npx -y babelgate@1.6.0 --help` results
+    were not captured. Published by hand, so no provenance bundle for
+    `babelgate` itself (as in v1.5, gate D).
+  - **`install.sh` on Linux x64 (owner):** `install.sh --version 1.6.0
+    --dir <tmp>` installed a binary that prints `babelgate 1.6.0`.
+    **Tampered download (Review Focus 4, conductor run against the real
+    1.6.0 files):** one byte appended to the linux-x64 archive on a
+    local mirror made `install.sh` print `SHA-256 mismatch for
+    babelgate-1.6.0-linux-x64.tar.gz (expected 1e81a1a5…, got
+    1c57833a…) - aborted, nothing installed`, exit 1, and the install
+    dir stayed empty (the cosign-failure path was not exercised).
+    `install.ps1` on Windows was not run.
+  - **Homebrew:** tap `dorrabbkhan/homebrew-babelgate`, commit
+    `4442235` (formula 1.6.0, rendered by `scripts/packaging/render.ts`
+    from the signed `SHA256SUMS`; conductor re-check: the four archive
+    hashes in the formula equal the `SHA256SUMS` lines). In the
+    `homebrew/brew` Docker image (Linux) the formula installed and its
+    `test do` block ran (`babelgate --version`). `brew audit --strict`
+    reported two style findings, a redundant `version` line and a
+    `desc` of 97 characters (limit 80); fixed in tap commit `e088a99`
+    (the audit was not re-run). macOS was not tested.
+  - **winget:** `microsoft/winget-pkgs` PR #495165 (new package
+    `dorrabbkhan.babelgate` 1.6.0), CLA agreed. The first validation
+    failed at "Manifest Validation": `The filename must match the
+    PackageIdentifier and ManifestType properties from the manifest.
+    actual 'dorrabbkhan.babelgate.version.yaml', expected
+    'dorrabbkhan.babelgate.yaml'`. `render.ts` and its template
+    named the version manifest wrongly (task 6 never ran `winget
+    validate`). The owner renamed the file on the PR branch, and the
+    PR was open with labels `New-Package` and `Validation-Guide` at the
+    last check. Not merged yet; the remaining validation checks have
+    not been seen to pass.
+  - **GitHub Pages:** enabled (source: GitHub Actions); the `pages`
+    workflow run by `workflow_dispatch` on 2026-12-02 finished
+    `success`. Site URL `https://dorrabbkhan.github.io/babelgate/`;
+    page content not re-checked here.
+  - **Launch post:** not posted at the time of this entry.
+  - **Follow-ups found by the gate (not part of 1.6.0, no shipped
+    file affected):** (1) `packaging/winget/dorrabbkhan.babelgate.version.yaml.tmpl`
+    and `scripts/packaging/render.ts` must write
+    `dorrabbkhan.babelgate.yaml` for the version manifest, with the
+    test that asserts the name; (2) `packaging/homebrew/babelgate.rb.tmpl`
+    must drop the `version` line and shorten `desc` to under 80
+    characters; (3) check whether the winget manifest schema `1.9.0`
+    in the templates is still accepted.
