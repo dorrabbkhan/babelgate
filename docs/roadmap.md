@@ -210,6 +210,7 @@ the public plugin API. Everything else stays Apache-2.0.
   objects. Logging, cost and cache are rebuilt as plugins to prove the hooks are sufficient.
 - Example plugins: PII redaction, prompt-injection guard (external classifier call-out), header routing.
 - Multiple labelled `PROXY_API_KEY`s with per-key usage. Individuals and homelabs never hit a paywall.
+- Replace the deprecated `prom-client` (npm: "replaced by @prometheus-io/client") in `src/observe/sinks/metrics.ts`; check the replacement's API and maintenance first. Owner decision 2026-12-02: deferred from 1.6.x to here. A dependency swap, owner-reviewed.
 
 ### v2.1 Team governance (L) · **[Team]** · 💰 ONLY AFTER 3 TEAMS COMMIT
 - **Wedge (2026-11-16):** governance for Claude Code alone is covered by Anthropic's own gateway, so the
