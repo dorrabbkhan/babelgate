@@ -10198,8 +10198,12 @@ live confirmation found (owner option A, `docs/conductor/notes/v1.6/task13b.md`)
   gate PASS, recorded run PASS, shape diff 0 added / 11 removed;
   Codex 0.171.0 edit gate PASS, recorded run PASS, shape diff 0
   added / 0 removed. npm latest on 2026-11-25 is Claude Code
-  2.1.332 / Codex 0.172.0; the next Monday replay (2026-11-30)
-  covers them. Both clients also passed gate F's edit task above
+  2.1.332 / Codex 0.172.0; the next Monday replay covered them:
+  scheduled Live run 46486989201 (2026-11-30, main 172c6ea), job
+  `client-replay` success: Claude Code 2.1.332 edit gate PASS,
+  recorded run PASS, shape diff 0 added / 11 removed; Codex
+  0.172.0 edit gate PASS, recorded run PASS, shape diff 0 added /
+  4 removed. Both clients also passed gate F's edit task above
   on those newer releases.
 - **Gate F results** (spec §4 — first run from scratch, install +
   client pointed at babelgate under a minute; `first-run.sh` is the
@@ -10243,10 +10247,13 @@ live confirmation found (owner option A, `docs/conductor/notes/v1.6/task13b.md`)
   validation and `bash -n`/shellcheck hygiene; a small vitest test
   beside the script like the other `scripts/gates/*.test.ts`.
 - **Live/network steps** — the `first-run.sh` Linux container leg
-  is done (see the Gate F table). `npm run test:live` with
-  provider keys (the new preset cases and the forced-429 case
-  against a real Ollama fallback) is PENDING (owner): the
-  conductor's session was not permitted to run it. The owner leg
+  is done (see the Gate F table). `npm run test:live` was run by
+  the owner on 2026-11-25 on PR head 2287ca8 with provider keys
+  and a local Ollama (Docker, `qwen2.5:0.5b`): 8 files, 139/139
+  passed, 0 skipped, including `breaker opens on a forced 429
+  route` and both suggested-model cases for openrouter-free,
+  gemini-free, nvidia-nim, cerebras and deepseek. (The
+  conductor's session was not permitted to run it.) The owner leg
   on macOS also remains. The Devin sandbox had no
   Docker or client CLIs and no working network to providers;
   offline evidence above.
