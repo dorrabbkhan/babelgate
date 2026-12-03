@@ -22,7 +22,7 @@ export function formatPresetList(
       suggested.length === 0 ? "-" : suggested.join(", ");
     return (
       `${name} (tier ${preset.tier}, ${key}, suggested ${models})` +
-      ` — ${preset.docs} (verified ${preset.verified})`
+      ` - ${preset.docs} (verified ${preset.verified})`
     );
   });
 }
