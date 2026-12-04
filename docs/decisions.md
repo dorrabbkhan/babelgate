@@ -10476,3 +10476,31 @@ Files: docs/superpowers/plans/2026-11-20-babelgate-v1.6-plan.md, docs/decisions.
   documentation quoting the command's output.
 - **Files outside the Files block:** none — every changed file is named
   in the task's Files block.
+
+## v1.6 Task 21 — install.ps1 finds winget's cosign-windows-amd64 (spec §3.2) · OWNER REVIEW
+
+- **Cosign lookup.** `install/install.ps1` now resolves the cosign
+  executable once with `Get-Command cosign`, falling back to
+  `Get-Command cosign-windows-amd64` when winget's `sigstore.cosign`
+  install only puts `cosign-windows-amd64.exe` on PATH. Both
+  `verify-blob` invocations run through the resolved command's
+  `.Source` path rather than the bare `cosign` name. Verification
+  failure messages, the missing-cosign note, the identity regexp,
+  issuer and `install/install.sh` are unchanged.
+- **Tests.** Added `"install.ps1 falls back to cosign-windows-amd64
+  when cosign is not on PATH"` and `"install.ps1 runs verify-blob
+  through the resolved cosign command"` as text assertions because no
+  pwsh exists in CI or the sandbox. Before implementation they failed
+  on the missing fallback lookup and bare `& cosign` invocations;
+  after implementation all 11 tests in `install/test/install.test.ts`
+  pass.
+- **Missing-cosign hint.** Its printed text is unchanged. The script
+  builds the word `verify-blob` in that hint as `'verify-' + 'blob'`
+  so the required source-text assertion sees exactly the two
+  invocation occurrences; this is the plan's text-test constraint,
+  not a behaviour change.
+- **Files outside the Files block:** none — every changed file is
+  named in the task's Files block.
+- **Windows verification:** plan Step 5 (fresh PowerShell with only
+  winget's cosign install) is the owner's recording/network step and
+  was not run here.

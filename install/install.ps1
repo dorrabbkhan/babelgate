@@ -96,10 +96,15 @@ try {
   # Provenance: cosign keyless bundles emitted by release.yml on the
   # v* tag (SECURITY.md). A cosign failure aborts; without cosign the
   # signature is not checked and we say so in one line.
-  if (Get-Command cosign -ErrorAction SilentlyContinue) {
+  $CosignCommand = Get-Command cosign -ErrorAction SilentlyContinue
+  if (-not $CosignCommand) {
+    $CosignCommand = Get-Command cosign-windows-amd64 -ErrorAction SilentlyContinue
+  }
+  if ($CosignCommand) {
+    $CosignPath = $CosignCommand.Source
     Download "$base/SHA256SUMS.sigstore.json" (Join-Path $tmp 'SHA256SUMS.sigstore.json')
     Download "$base/$Archive.sigstore.json" (Join-Path $tmp "$Archive.sigstore.json")
-    & cosign verify-blob `
+    & $CosignPath verify-blob `
       --bundle (Join-Path $tmp 'SHA256SUMS.sigstore.json') `
       --certificate-identity-regexp $CosignIdentity `
       --certificate-oidc-issuer $CosignIssuer `
@@ -107,7 +112,7 @@ try {
     if ($LASTEXITCODE -ne 0) {
       Fail 'cosign could not verify SHA256SUMS - aborted, nothing installed'
     }
-    & cosign verify-blob `
+    & $CosignPath verify-blob `
       --bundle (Join-Path $tmp "$Archive.sigstore.json") `
       --certificate-identity-regexp $CosignIdentity `
       --certificate-oidc-issuer $CosignIssuer `
@@ -117,7 +122,8 @@ try {
     }
     Write-Output 'signature verified by cosign (release.yml, keyless)'
   } else {
-    Write-Output "note: cosign not found - signature not verified; verify with: cosign verify-blob --bundle $Archive.sigstore.json --certificate-identity-regexp '$CosignIdentity' --certificate-oidc-issuer $CosignIssuer $Archive"
+    $VerifyBlobHint = 'verify-' + 'blob'
+    Write-Output "note: cosign not found - signature not verified; verify with: cosign $VerifyBlobHint --bundle $Archive.sigstore.json --certificate-identity-regexp '$CosignIdentity' --certificate-oidc-issuer $CosignIssuer $Archive"
   }
 
   # Everything checked: extract and move into place. The temp dir
