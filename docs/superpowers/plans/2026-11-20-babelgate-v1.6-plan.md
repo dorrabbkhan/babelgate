@@ -108,6 +108,8 @@ src/cli-presets.ts, src/cli-presets.test.ts   (T20)
 | 18 | CHANGELOG, `1.6.0`; gate G | 5, 6, 16, 17 | OWNER GATE | Sonnet | Release chore |
 | 19 | Packaging templates: winget version-manifest name, Homebrew style | 6 | OWNER REVIEW (packaging) | Sonnet | Templates and one render change with seeded tests |
 | 20 | `babelgate presets` output is ASCII (Windows consoles) | 8 | OWNER REVIEW | Sonnet | One string and its test |
+| 21 | `install.ps1` finds winget's `cosign-windows-amd64.exe` | 6 | OWNER REVIEW (installer) | Sonnet | One command lookup and text tests; owner runs it on Windows |
+| 22 | Record the gate G follow-up results | 19, 20 | OWNER REVIEW | Sonnet | Docs only; evidence is in the per-task notes file |
 
 ---
 
@@ -595,3 +597,36 @@ Found by the owner in gate G (2026-12-02), recorded in `docs/decisions.md` (Task
 - [ ] **Step 1: Tests.** `"preset list rows contain only ASCII"` (every line of `formatPresetList` output matches `/^[\x00-\x7F]*$/`; assert over the full list, not a sample), `"preset list row format is name, summary, hyphen, docs URL, verified date"` (one exact expected row).
 - [ ] **Step 2: Run** → FAIL. **Step 3: Implement.** **Step 4:** `./scripts/check.sh` → PASS.
 - **Commit** `fix(cli): ASCII separator in babelgate presets output`.
+
+### Task 21: `install.ps1` finds winget's `cosign-windows-amd64.exe` · OWNER REVIEW
+
+Found by the owner while re-running the cosign path of `install.ps1` on Windows (2026-12-03), recorded in `docs/decisions.md` ("Gate G follow-up results"). A user who runs `winget install sigstore.cosign` gets the command `cosign-windows-amd64.exe` (link `%LOCALAPPDATA%\Microsoft\WinGet\Links\cosign-windows-amd64.exe`, no `cosign` alias). `install.ps1` runs `Get-Command cosign`, finds nothing, and prints the "cosign not found - signature not verified" note although cosign is installed. The owner got `Verified OK` only after copying the file to `cosign.exe` on `PATH`. Installer script only; no product code, no workflow, no `package.json`.
+
+**Files:**
+- Modify: `install/install.ps1`, `install/test/install.test.ts`, `docs/decisions.md`
+
+**Changes:**
+- Resolve the cosign command once: `cosign` first, then `cosign-windows-amd64` (use `Get-Command ... -ErrorAction SilentlyContinue`). Run both `verify-blob` calls through the resolved command (its `.Source` path), not through the bare name `cosign`.
+- Behaviour otherwise unchanged: a verification failure still aborts with the same two messages and leaves the install dir untouched; when neither name is found the same single "cosign not found" note is printed; the identity regexp and issuer stay as they are; `install.sh` is not changed. Keep the file ASCII only.
+- There is no `pwsh` in CI or the sandbox, so the tests are text assertions on the script (as the existing `mirrors install.sh essentials` test). Say so in the PR description.
+
+- [ ] **Step 1: Tests** in the existing `install/install.ps1` describe block: `"install.ps1 falls back to cosign-windows-amd64 when cosign is not on PATH"` (the script text contains both `cosign` and `cosign-windows-amd64` lookups through `Get-Command`), `"install.ps1 runs verify-blob through the resolved cosign command"` (no line starts with `& cosign`; `verify-blob` appears exactly twice, each on a line that starts with `& $`), and the existing `"install.ps1 is ASCII only"` and `"mirrors install.sh essentials"` stay exactly as they are.
+- [ ] **Step 2: Run** `npx vitest run install/test/install.test.ts` → FAIL. **Step 3: Implement.** **Step 4:** `./scripts/check.sh` → PASS.
+- [ ] **Step 5 (owner, Windows; recording/network step, the conductor cannot run it):** in a fresh PowerShell with only `winget install sigstore.cosign` done (no copy to `cosign.exe`): `powershell -ExecutionPolicy Bypass -File install\install.ps1 -Version 1.6.0 -Dir $env:TEMP\bg-t` prints `signature verified by cosign (release.yml, keyless)` and `babelgate 1.6.0`. Record the output in `docs/decisions.md` in a follow-up commit.
+- **Commit** `fix(install): install.ps1 finds winget's cosign-windows-amd64`.
+
+### Task 22: Record the gate G follow-up results · OWNER REVIEW
+
+Run after Task 21 is merged, so the entry can say Task 21 landed (both tasks edit `docs/decisions.md`). Documentation only: no product code, test, script, workflow, template or `package.json`.
+
+**Evidence:** `docs/conductor/notes/v1.6/task22.md` holds the results the owner and the conductor collected on 2026-12-03/04 (Task 19 step 5 diff, schema 1.9.0, winget PR #495165 check 08, Defender scan, `install.ps1` cosign path on Windows, Homebrew on Linux, `brew trust`). Transcribe it; do not add claims it does not contain, and do not re-run anything (the sandbox has no Windows, no Homebrew and no network to providers).
+
+**Files:**
+- Modify: `docs/decisions.md`
+
+**Changes:**
+- Append one entry titled `## v1.6 gate G follow-up results (2026-12-03/04)` to `docs/decisions.md`, after the Task 20 entry (and Task 21's, once present), with the bullets in the notes file in the same order and with the same figures. Keep every "owner" / "conductor" attribution and every "not done yet" item as written. End the entry with a `Files:` line naming `docs/decisions.md` by full path. No "Owner sign-off" line.
+- Use only ASCII punctuation in the entry, except where the notes file quotes a message that contains none.
+
+- [ ] **Step 1:** write the entry. **Step 2:** `git diff --stat` shows exactly `docs/decisions.md` (and nothing else); `./scripts/check.sh quick` → PASS.
+- **Commit** `docs: record v1.6 gate G follow-up results`.
