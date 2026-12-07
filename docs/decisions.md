@@ -10476,3 +10476,58 @@ Files: docs/superpowers/plans/2026-11-20-babelgate-v1.6-plan.md, docs/decisions.
   documentation quoting the command's output.
 - **Files outside the Files block:** none — every changed file is named
   in the task's Files block.
+
+## v1.6 Task 21 — install.ps1 finds winget's cosign-windows-amd64 (spec §3.2) · OWNER REVIEW
+
+- **Cosign lookup.** `install/install.ps1` now resolves the cosign
+  executable once with `Get-Command cosign`, falling back to
+  `Get-Command cosign-windows-amd64` when winget's `sigstore.cosign`
+  install only puts `cosign-windows-amd64.exe` on PATH. Both
+  `verify-blob` invocations run through the resolved command's
+  `.Source` path rather than the bare `cosign` name. Verification
+  failure messages, the missing-cosign note, the identity regexp,
+  issuer and `install/install.sh` are unchanged.
+- **Tests.** Added `"install.ps1 falls back to cosign-windows-amd64
+  when cosign is not on PATH"` and `"install.ps1 runs verify-blob
+  through the resolved cosign command"` as text assertions because no
+  pwsh exists in CI or the sandbox. Before implementation they failed
+  on the missing fallback lookup and bare `& cosign` invocations;
+  after implementation all 11 tests in `install/test/install.test.ts`
+  pass.
+- **Missing-cosign hint.** The note line is exactly as before, with
+  no string splitting: it prints the manual
+  `cosign verify-blob --bundle ...` command in one plain string. The
+  first revision split the word as `'verify-' + 'blob'` only to
+  satisfy the plan's "exactly two lines contain verify-blob" wording.
+  On 2026-12-07 the owner approved changing that test to count only
+  invocation lines (lines starting with `& `), as above, and to keep
+  a positive assertion that the note still shows the manual
+  `cosign verify-blob --bundle ...` command. The plan's original
+  wording is superseded by this entry; the plan file is unchanged.
+- **Files outside the Files block:** none — every changed file is
+  named in the task's Files block.
+- **Windows verification:** plan Step 5 (fresh PowerShell with only
+  winget's cosign install) is the owner's recording/network step and
+  was not run here.
+- **Windows verification (owner, 2026-12-07).** On Windows in an
+  elevated PowerShell, the owner installed cosign 3.1.6 with
+  `winget install sigstore.cosign` (winget package
+  `Sigstore.Cosign`); the executable was
+  `C:\Users\Dorrabb\AppData\Local\Microsoft\WinGet\Links\cosign-windows-amd64.exe`.
+  A first run of `install.ps1` from the raw URL of branch
+  `v1.6/task-21-install-ps1-winget-cosign` with
+  `-Version 1.6.0 -Dir <tmp>` printed `Verified OK` twice,
+  `signature verified by cosign (release.yml, keyless)`,
+  `installed babelgate 1.6.0` and `babelgate 1.6.0`; because that
+  window still had the earlier workaround's `cosign.exe` copy on
+  `PATH`, it did not isolate the fix. In the isolating run the
+  workaround folder was removed from `$env:Path`, `Get-Command cosign`
+  found nothing, and `(Get-Command cosign-windows-amd64).Source`
+  printed the winget path above. Then `install.ps1 -Version 1.6.0
+  -Dir <tmp>\bin2` printed `Verified OK` twice,
+  `signature verified by cosign (release.yml, keyless)`,
+  `installed babelgate 1.6.0` and `babelgate 1.6.0`; the
+  "cosign not found" note was not printed. The fallback to
+  `cosign-windows-amd64` therefore verified the signatures on a real
+  winget install. Not exercised: the cosign-failure path on Windows,
+  and macOS/Linux (this change is `install.ps1` only).

@@ -305,6 +305,34 @@ describe("install/install.ps1 (v1.6 §3.2, Task 6)", () => {
     expect(text).toContain("Set-StrictMode");
   });
 
+  it("install.ps1 falls back to cosign-windows-amd64 when cosign is not on PATH", () => {
+    const cosignLookup = text.indexOf(
+      "Get-Command cosign -ErrorAction SilentlyContinue",
+    );
+    const wingetLookup = text.indexOf(
+      "Get-Command cosign-windows-amd64 -ErrorAction SilentlyContinue",
+    );
+    expect(cosignLookup).toBeGreaterThanOrEqual(0);
+    expect(wingetLookup).toBeGreaterThanOrEqual(0);
+    expect(wingetLookup).toBeGreaterThan(cosignLookup);
+  });
+
+  it("install.ps1 runs verify-blob through the resolved cosign command", () => {
+    const lines = text.split(/\r?\n/);
+    expect(
+      lines.some((line) => line.trimStart().startsWith("& cosign")),
+    ).toBe(false);
+    const invocationLines = lines.filter((line) => {
+      const trimmed = line.trim();
+      return trimmed.startsWith("& ") && trimmed.includes("verify-blob");
+    });
+    expect(invocationLines).toHaveLength(2);
+    for (const line of invocationLines) {
+      expect(line.trim().startsWith("& $")).toBe(true);
+    }
+    expect(text).toContain("cosign verify-blob --bundle $Archive.sigstore.json");
+  });
+
   it("install.ps1 is ASCII only", () => {
     const bad = nonAsciiLines(PS1);
     expect(bad, `non-ASCII byte(s) on line(s): ${bad.join(", ")}`).toEqual(
