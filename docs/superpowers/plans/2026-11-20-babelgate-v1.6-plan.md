@@ -110,6 +110,7 @@ src/cli-presets.ts, src/cli-presets.test.ts   (T20)
 | 20 | `babelgate presets` output is ASCII (Windows consoles) | 8 | OWNER REVIEW | Sonnet | One string and its test |
 | 21 | `install.ps1` finds winget's `cosign-windows-amd64.exe` | 6 | OWNER REVIEW (installer) | Sonnet | One command lookup and text tests; owner runs it on Windows |
 | 22 | Record the gate G follow-up results | 19, 20 | OWNER REVIEW | Sonnet | Docs only; evidence is in the per-task notes file |
+| 23 | CHANGELOG, `1.6.1`; gate G repeat for the patch | 19, 20, 21, 22 | OWNER GATE (publishing) | Sonnet | Release chore; same shape as Task 18 |
 
 ---
 
@@ -630,3 +631,24 @@ Run after Task 21 is merged, so the entry can say Task 21 landed (both tasks edi
 
 - [ ] **Step 1:** write the entry. **Step 2:** `git diff --stat` shows exactly `docs/decisions.md` (and nothing else); `./scripts/check.sh quick` → PASS.
 - **Commit** `docs: record v1.6 gate G follow-up results`.
+
+### Task 23: CHANGELOG, `1.6.1`; gate G repeat for the patch · OWNER GATE
+
+Added 2026-12-07 before the public launch. The 1.6.0 binary still prints `Γ��` in every `babelgate presets` row on a
+Windows console with a legacy code page (gate G); the fix (Task 20) is on `main` but in no release, and that command is
+often the first a Windows user runs. A patch release ships it, together with the packaging template fixes (Task 19)
+and the `install.ps1` cosign lookup (Task 21), so the launch posts point at a release without the known defect.
+Release chore only: no product code, test, script, workflow or template change. This task is the second
+`package.json` exception to the Global Constraints, after Task 18 (version only).
+
+**Files:**
+- Modify: `CHANGELOG.md`, `package.json` (version), `package-lock.json` (version), `docs/roadmap.md` (status line), `docs/decisions.md`
+
+**Changes:**
+- `npm version 1.6.1 --no-git-tag-version`: only `package.json` and the two root `"version"` entries of `package-lock.json` change; no dependency entry moves.
+- CHANGELOG `## [1.6.1] - <date>` in user-facing language, from the commits in `v1.6.0..main` only: `babelgate presets` prints ASCII (Windows consoles showed `Γ��`); `install.ps1` finds cosign when winget installed it as `cosign-windows-amd64.exe`; the Homebrew formula and winget version manifest are rendered in the shape the tap and `microsoft/winget-pkgs` accept. Update the `[Unreleased]` compare link to `v1.6.1...HEAD` and add `[1.6.1]` → `v1.6.0...v1.6.1`. State that the runtime dependency count is unchanged.
+- Roadmap status line: "v1.6 released" stays; add "(1.6.1 patch)" after it. Nothing else in the roadmap changes.
+- One `docs/decisions.md` entry `## v1.6 Task 23 - CHANGELOG, roadmap, 1.6.1 (<date>) · OWNER GATE` listing the version change and the owner steps below as "not done here". No "Owner sign-off" line.
+
+- [ ] **Step 1:** CHANGELOG. **Step 2:** version bump. **Step 3:** `./scripts/check.sh` → PASS. `git diff --stat` shows exactly the five files above. PR title `[OWNER GATE] chore: release 1.6.1`. **Commit** `chore: release 1.6.1`.
+- [ ] **Step 4 (owner, gate G repeat at publish):** tag `v1.6.1`; the release workflow builds and attaches binaries; verify `SHA256SUMS` and one `cosign verify-blob`; `install.sh --version 1.6.1` installs a binary printing `babelgate 1.6.1`; on Windows, `install.ps1 -Version 1.6.1` and `babelgate presets` show ASCII rows; render the tap formula with `scripts/packaging/render.ts --version 1.6.1` and push it to the tap; npm and GHCR as v1.5 gate D; winget 1.6.1 is submitted after PR #495165 merges (a new-version PR, not an edit of the pending one). Then the conductor records the results in `docs/decisions.md`.
