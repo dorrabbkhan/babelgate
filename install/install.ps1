@@ -122,8 +122,7 @@ try {
     }
     Write-Output 'signature verified by cosign (release.yml, keyless)'
   } else {
-    $VerifyBlobHint = 'verify-' + 'blob'
-    Write-Output "note: cosign not found - signature not verified; verify with: cosign $VerifyBlobHint --bundle $Archive.sigstore.json --certificate-identity-regexp '$CosignIdentity' --certificate-oidc-issuer $CosignIssuer $Archive"
+    Write-Output "note: cosign not found - signature not verified; verify with: cosign verify-blob --bundle $Archive.sigstore.json --certificate-identity-regexp '$CosignIdentity' --certificate-oidc-issuer $CosignIssuer $Archive"
   }
 
   # Everything checked: extract and move into place. The temp dir

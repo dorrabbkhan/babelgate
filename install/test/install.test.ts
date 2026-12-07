@@ -322,11 +322,15 @@ describe("install/install.ps1 (v1.6 §3.2, Task 6)", () => {
     expect(
       lines.some((line) => line.trimStart().startsWith("& cosign")),
     ).toBe(false);
-    const verifyLines = lines.filter((line) => line.includes("verify-blob"));
-    expect(verifyLines).toHaveLength(2);
-    for (const line of verifyLines) {
-      expect(line.trimStart().startsWith("& $")).toBe(true);
+    const invocationLines = lines.filter((line) => {
+      const trimmed = line.trim();
+      return trimmed.startsWith("& ") && trimmed.includes("verify-blob");
+    });
+    expect(invocationLines).toHaveLength(2);
+    for (const line of invocationLines) {
+      expect(line.trim().startsWith("& $")).toBe(true);
     }
+    expect(text).toContain("cosign verify-blob --bundle $Archive.sigstore.json");
   });
 
   it("install.ps1 is ASCII only", () => {

@@ -10494,11 +10494,16 @@ Files: docs/superpowers/plans/2026-11-20-babelgate-v1.6-plan.md, docs/decisions.
   on the missing fallback lookup and bare `& cosign` invocations;
   after implementation all 11 tests in `install/test/install.test.ts`
   pass.
-- **Missing-cosign hint.** Its printed text is unchanged. The script
-  builds the word `verify-blob` in that hint as `'verify-' + 'blob'`
-  so the required source-text assertion sees exactly the two
-  invocation occurrences; this is the plan's text-test constraint,
-  not a behaviour change.
+- **Missing-cosign hint.** The note line is exactly as before, with
+  no string splitting: it prints the manual
+  `cosign verify-blob --bundle ...` command in one plain string. The
+  first revision split the word as `'verify-' + 'blob'` only to
+  satisfy the plan's "exactly two lines contain verify-blob" wording.
+  On 2026-12-07 the owner approved changing that test to count only
+  invocation lines (lines starting with `& `), as above, and to keep
+  a positive assertion that the note still shows the manual
+  `cosign verify-blob --bundle ...` command. The plan's original
+  wording is superseded by this entry; the plan file is unchanged.
 - **Files outside the Files block:** none — every changed file is
   named in the task's Files block.
 - **Windows verification:** plan Step 5 (fresh PowerShell with only
