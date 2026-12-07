@@ -10595,3 +10595,31 @@ Files: docs/decisions.md
   section is unchanged.
 
 Files: docs/assets/demo.gif, docs/assets/demo-codex.gif, docs/launch/v1.6-launch.md, docs/decisions.md
+
+## v1.6 Task 23 - CHANGELOG, roadmap, 1.6.1 (2026-12-07) · OWNER GATE
+
+- **Version `1.6.1`** set with `npm version 1.6.1 --no-git-tag-version`:
+  `package.json` and the two root `"version"` entries of
+  `package-lock.json` only; no dependency or lockfile package entry moved.
+  The direct runtime dependency count is unchanged at 11.
+- **CHANGELOG `## [1.6.1] - 2026-12-07`** records the user-facing fixes
+  from `v1.6.0..main` named by the task: ASCII `babelgate presets` rows
+  for Windows consoles, the `install.ps1` fallback to winget's
+  `cosign-windows-amd64.exe`, and the Homebrew/winget packaging template
+  shapes accepted by the tap and `microsoft/winget-pkgs`. Compare links:
+  `[Unreleased]` → `v1.6.1...HEAD`, `[1.6.1]` → `v1.6.0...v1.6.1`.
+- **Roadmap** keeps "v1.6 released" and adds "(1.6.1 patch)" after it;
+  nothing else in the roadmap changed.
+- **Files outside the Files block:** none — every changed file is named
+  in the task's Files block. This release chore changed no product code,
+  test, script, workflow or template.
+- **Owner steps after merge** (plan Step 4, gate G repeat at publish; not
+  done here): tag `v1.6.1`; let the release workflow build and attach the
+  binaries; verify `SHA256SUMS` and one `cosign verify-blob`; verify
+  `install.sh --version 1.6.1` installs a binary printing `babelgate
+  1.6.1`; on Windows, verify `install.ps1 -Version 1.6.1` and ASCII
+  `babelgate presets` rows; render the tap formula with
+  `scripts/packaging/render.ts --version 1.6.1` and push it to the tap;
+  publish npm and GHCR as in v1.5 gate D; submit winget 1.6.1 as a
+  new-version PR after `microsoft/winget-pkgs` PR #495165 merges. The
+  conductor records those results in this file afterwards.

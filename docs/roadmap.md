@@ -1,6 +1,6 @@
 # babelgate roadmap
 
-**Status:** v1.6 released — One command, free to start: single-file signed binaries and installers,
+**Status:** v1.6 released (1.6.1 patch) — One command, free to start: single-file signed binaries and installers,
 free and cheap provider presets with a one-command first run for Claude Code and Codex, a passive
 circuit breaker, an opt-in exact-match response cache, hardened client-release replay, and launch-ready
 docs plus a plain-language landing page.
