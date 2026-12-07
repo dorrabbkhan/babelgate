@@ -10575,3 +10575,23 @@ Files: docs/superpowers/plans/2026-11-20-babelgate-v1.6-plan.md, docs/decisions.
    post.
 
 Files: docs/decisions.md
+
+## v1.6 launch prep: demo GIFs re-recorded, launch post filled (2026-12-07)
+
+- **Demo GIFs re-recorded by the conductor** (left open by Task 15):
+  `scripts/demo/record-demo.sh` and `scripts/demo/record-codex-demo.sh`
+  on a binary built from `main` (97ed377), `--provider gemini-free`.
+  Both runs ended with the edit-task fixture fixed (`a + b`) and
+  `pass 1` / `fail 0` on screen. No key value appears; the frames show
+  only the local proxy token `babelgate`. The Codex GIF shows the
+  printed `model_catalog_json` path under the recording user's home.
+- **`docs/launch/v1.6-launch.md`:** the "Proven, not promised" section
+  is filled from the Task 17 and Task 18 entries only (edit-task proof
+  per suggested model, gate F setup times, live suite 139/139, client
+  replay 2026-11-30, tamper check). The HN title is shortened to 56
+  characters (HN's limit is 80) with submit instructions. Repository
+  paths in the post copy are now full GitHub URLs (bare URLs in the HN
+  variant, which does not render Markdown). The internal competitor
+  section is unchanged.
+
+Files: docs/assets/demo.gif, docs/assets/demo-codex.gif, docs/launch/v1.6-launch.md, docs/decisions.md
