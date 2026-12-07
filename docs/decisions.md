@@ -10504,3 +10504,25 @@ Files: docs/superpowers/plans/2026-11-20-babelgate-v1.6-plan.md, docs/decisions.
 - **Windows verification:** plan Step 5 (fresh PowerShell with only
   winget's cosign install) is the owner's recording/network step and
   was not run here.
+- **Windows verification (owner, 2026-12-07).** On Windows in an
+  elevated PowerShell, the owner installed cosign 3.1.6 with
+  `winget install sigstore.cosign` (winget package
+  `Sigstore.Cosign`); the executable was
+  `C:\Users\Dorrabb\AppData\Local\Microsoft\WinGet\Links\cosign-windows-amd64.exe`.
+  A first run of `install.ps1` from the raw URL of branch
+  `v1.6/task-21-install-ps1-winget-cosign` with
+  `-Version 1.6.0 -Dir <tmp>` printed `Verified OK` twice,
+  `signature verified by cosign (release.yml, keyless)`,
+  `installed babelgate 1.6.0` and `babelgate 1.6.0`; because that
+  window still had the earlier workaround's `cosign.exe` copy on
+  `PATH`, it did not isolate the fix. In the isolating run the
+  workaround folder was removed from `$env:Path`, `Get-Command cosign`
+  found nothing, and `(Get-Command cosign-windows-amd64).Source`
+  printed the winget path above. Then `install.ps1 -Version 1.6.0
+  -Dir <tmp>\bin2` printed `Verified OK` twice,
+  `signature verified by cosign (release.yml, keyless)`,
+  `installed babelgate 1.6.0` and `babelgate 1.6.0`; the
+  "cosign not found" note was not printed. The fallback to
+  `cosign-windows-amd64` therefore verified the signatures on a real
+  winget install. Not exercised: the cosign-failure path on Windows,
+  and macOS/Linux (this change is `install.ps1` only).
