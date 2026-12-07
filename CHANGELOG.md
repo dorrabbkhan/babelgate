@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-07
+
+Patch release for the install and first-run path. The direct runtime
+dependency count is unchanged at 11.
+
+### Fixed
+
+- **`babelgate presets` prints ASCII rows.** The row separator is now
+  an ASCII hyphen instead of an em dash, which Windows consoles using a
+  legacy code page printed as `Γ��`.
+- **`install.ps1` finds winget's cosign install.** winget installs the
+  executable as `cosign-windows-amd64.exe`; the installer now falls back
+  to that name, so release signature verification runs instead of being
+  skipped when no `cosign` alias exists.
+- **The Homebrew formula and winget version manifest render in the
+  accepted shapes.** The formula omits the redundant `version` line and
+  keeps its description within Homebrew's length limit; the winget version
+  manifest is rendered as `<PackageIdentifier>.yaml`, the shape
+  `microsoft/winget-pkgs` accepts.
+
 ## [1.6.0] - 2026-12-02
 
 "One command, free to start": babelgate installs as a single-file
@@ -816,7 +836,8 @@ gets the repository ready for outside contributors.
 - **Ollama `thinking` output is dropped** by the proxy (the canonical
   format has no field for it); planned for v1.1.
 
-[Unreleased]: https://github.com/dorrabbkhan/babelgate/compare/v1.6.0...HEAD
+[Unreleased]: https://github.com/dorrabbkhan/babelgate/compare/v1.6.1...HEAD
+[1.6.1]: https://github.com/dorrabbkhan/babelgate/compare/v1.6.0...v1.6.1
 [1.6.0]: https://github.com/dorrabbkhan/babelgate/compare/v1.5.1...v1.6.0
 [1.5.1]: https://github.com/dorrabbkhan/babelgate/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/dorrabbkhan/babelgate/compare/v1.4.0...v1.5.0
