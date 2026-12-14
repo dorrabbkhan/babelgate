@@ -11,10 +11,10 @@ runs on any tool-capable model you can reach.
 
 | OS | Command |
 |---|---|
-| macOS / Linux (Homebrew) | `brew install dorrabbkhan/babelgate/babelgate` |
+| macOS / Linux (Homebrew) | `brew trust dorrabbkhan/babelgate && brew install dorrabbkhan/babelgate/babelgate` — the tap is third-party, so Homebrew needs it trusted once (in a terminal, `brew install` alone asks instead; answer y) |
 | macOS / Linux (script) | `curl -fsSL https://raw.githubusercontent.com/dorrabbkhan/babelgate/main/install/install.sh \| sh` — installs to `~/.local/bin` |
 | Windows (PowerShell) | `irm https://raw.githubusercontent.com/dorrabbkhan/babelgate/main/install/install.ps1 \| iex` — installs to `%LOCALAPPDATA%\babelgate\bin` |
-| Any OS (Node ≥ 22.13) | `npx babelgate` or `npm install -g babelgate` |
+| Any OS (Node ≥ 22.13) | `npx babelgate` or `npm install -g babelgate` — in Windows PowerShell with scripts disabled (the default), npm's `babelgate.ps1` shim is blocked: run `babelgate.cmd`, or use the PowerShell installer above |
 | Docker | `docker run -p 3000:3000 ghcr.io/dorrabbkhan/babelgate:latest` |
 
 The install scripts download the release binary, check it against the
