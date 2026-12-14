@@ -10693,3 +10693,85 @@ data on 2026-12-14; the rest are the owner's terminal output as reported.
   others). Not yet checked on a regular Linux host or on macOS.
 
 Files: README.md, site/index.html, site/style.css, docs/launch/v1.6-launch.md, docs/decisions.md
+
+## v1.6 Task 24 — Codex 0.177 recorder terminal-stream fix (spec §3.1, §4 gate E) · OWNER REVIEW · D6 fixture pending
+
+- **Diagnosis from primary sources — not a config-route or product wire change.**
+  The scratch provider keys are still Codex's documented config shape at
+  `rust-v0.177.4`: `base_url` (`codex-rs/model-provider-info/src/lib.rs:158`),
+  `env_key` (`:177`), `wire_api` (`:203`) and `requires_openai_auth` (`:233`):
+  https://github.com/openai/codex/blob/rust-v0.177.4/codex-rs/model-provider-info/src/lib.rs#L158-L233
+  The conductor's Step 1 run A recorded 12 `POST /v1/responses` from codex-cli
+  0.177.4 through `record-codex.sh` directly, so the scratch `config.toml` still
+  routes Codex through the recorder. In run B the same requests reached
+  babelgate through the recorder, but no JSONL line was written. No `src/`
+  change was made.
+- **Zero-line mechanism.** Codex does not use HTTP EOF as the Responses stream
+  terminator. At `rust-v0.177.4`, `process_sse_with_treatment` says
+  `let is_completed = matches!(event, ResponseEvent::Completed { .. });` and then
+  `if is_completed { return; }`:
+  https://github.com/openai/codex/blob/rust-v0.177.4/codex-rs/codex-api/src/sse/responses.rs#L697-L703
+  Its regression test `emits_completed_without_stream_end` deliberately uses
+  `stream::iter(vec![Ok(Bytes::from(sse1))]).chain(stream::pending())`:
+  https://github.com/openai/codex/blob/rust-v0.177.4/codex-rs/codex-api/src/sse/responses.rs#L1062-L1071
+  The committing change is explicit: "The issue is that SSE connections
+  sometimes remain open after the completion event esp. for windows. We should
+  emit the completion event and return immediately."
+  (openai/codex commit `02f67ba`, PR #9170):
+  https://github.com/openai/codex/commit/02f67bace8f7dc3e264b27b4c884b0c187cb166f
+  This terminal-at-`response.completed` behaviour is not being claimed as a
+  brand-new 0.177 feature: the same `if is_completed { return; }`
+  (https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/codex-api/src/sse/responses.rs#L696-L702)
+  and `emits_completed_without_stream_end` regression test already exist at
+  `rust-v0.171.0`
+  (https://github.com/openai/codex/blob/rust-v0.171.0/codex-rs/codex-api/src/sse/responses.rs#L1075-L1084).
+  What matters is that it is Codex's documented in-source stream contract, so a
+  recorder may not treat HTTP EOF as guaranteed after the terminal event.
+  `record-shapes.ts` instead wrote an SSE line only when the *upstream* response
+  emitted `end`/`close`. A local Node reproduction of the relay showed that when
+  the downstream client closes first, neither `end` nor `close` is guaranteed to
+  fire on the paused upstream response even after the upstream server finishes
+  the body. The file therefore stayed empty even though every request proxied
+  successfully. That is the recorder-transport bug exposed in the 0.177.4 relay
+  run, not evidence that babelgate needs a product change.
+- **What changed between the named Codex tags.** The tag diff does not remove or
+  rename the scratch config keys or move HTTP Responses traffic off
+  `POST /v1/responses`. It does add response-slimming defaults: PR #62863 says
+  "Set `x-codex-exclude: tools` in the shared Responses API request headers"
+  (https://github.com/openai/codex/pull/62863), PR #63219 says it adds
+  "`usage.attribution` to the `x-codex-exclude` header"
+  (https://github.com/openai/codex/pull/63219), and the 0.177.4 source defaults
+  `x-codex-exclude-stream-fields` to
+  `delta.sequence_number,reasoning.added.encrypted_content`
+  (https://github.com/openai/codex/blob/rust-v0.177.4/codex-rs/core/src/client.rs#L3091-L3103).
+  Those are request-shape additions the re-recorded fixture may show; they are
+  not the zero-line mechanism and no patch was made around an unfound transport.
+- **Fix and seeded test.** `scripts/gates/record-shapes.ts` now also flushes an
+  SSE shape line when the downstream client closes (the existing `wrote` guard
+  still makes upstream `end`/`close` and downstream close idempotent).
+  `scripts/gates/record-codex.test.ts` reproduces the mechanism offline: a fake
+  Codex reads the generated scratch config, posts through the recorder, drops
+  the connection at `response.completed`, and the local upstream ends its HTTP
+  body only afterwards. Before the fix it failed with `RECORD FAIL: no requests
+  recorded`; after the fix it passes and asserts the recorded
+  `response.completed` event.
+- **Pin.** `CODEX_VERSION` moves to 0.177.4 in both gate scripts, and the Codex
+  recipe's tested/recorded lines move with it (the same provenance pattern as
+  Task 2). The `--catalog` source citation was re-checked at
+  `rust-v0.177.4`: `model_catalog_json` is
+  `codex-rs/config/src/config_toml.rs:423`.
+- **Fixture status.** No file under `tests/fixtures/` is changed in this
+  commit. Plan Step 4 (the real `record-codex.sh` re-recording and the
+  `shape-diff.ts` output in the PR body) is the conductor's network step on
+  this PR branch; the D6 replacement fixture is committed only after the owner
+  approves the shape diff there, and any added keys or event types are a STOP.
+  A preliminary offline diff of the conductor's Step 1 run-A direct recording
+  (not the Step 4 through-babelgate recording) already reports three added
+  tool names — `goals`, `list_agent_models` and `message_user` — against the
+  old fixture, so the owner must judge those client-tool additions against the
+  official Step 4 diff rather than this entry treating them as approved.
+- **Files outside the Files block:** none — every changed file is named in the
+  task's Files block, with `scripts/gates/record-codex.test.ts` created under
+  its explicit "their tests beside them" permission.
+
+Files: scripts/gates/record-codex.sh, scripts/gates/record-shapes.ts, scripts/gates/record-codex.test.ts, scripts/gates/codex-edit.sh, docs/recipes/codex.md, docs/decisions.md
