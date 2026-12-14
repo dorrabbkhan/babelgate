@@ -111,6 +111,7 @@ src/cli-presets.ts, src/cli-presets.test.ts   (T20)
 | 21 | `install.ps1` finds winget's `cosign-windows-amd64.exe` | 6 | OWNER REVIEW (installer) | Sonnet | One command lookup and text tests; owner runs it on Windows |
 | 22 | Record the gate G follow-up results | 19, 20 | OWNER REVIEW | Sonnet | Docs only; evidence is in the per-task notes file |
 | 23 | CHANGELOG, `1.6.1`; gate G repeat for the patch | 19, 20, 21, 22 | OWNER GATE (publishing) | Sonnet | Release chore; same shape as Task 18 |
+| 24 | Codex 0.177: the shape recorder sees Codex traffic again; pin moves | 23 | D6 fixture | Opus | External client behaviour; evidence must come from Codex's source and release notes |
 
 ---
 
@@ -652,3 +653,57 @@ Release chore only: no product code, test, script, workflow or template change. 
 
 - [ ] **Step 1:** CHANGELOG. **Step 2:** version bump. **Step 3:** `./scripts/check.sh` → PASS. `git diff --stat` shows exactly the five files above. PR title `[OWNER GATE] chore: release 1.6.1`. **Commit** `chore: release 1.6.1`.
 - [ ] **Step 4 (owner, gate G repeat at publish):** tag `v1.6.1`; the release workflow builds and attaches binaries; verify `SHA256SUMS` and one `cosign verify-blob`; `install.sh --version 1.6.1` installs a binary printing `babelgate 1.6.1`; on Windows, `install.ps1 -Version 1.6.1` and `babelgate presets` show ASCII rows; render the tap formula with `scripts/packaging/render.ts --version 1.6.1` and push it to the tap; npm and GHCR as v1.5 gate D; winget 1.6.1 is submitted after PR #495165 merges (a new-version PR, not an edit of the pending one). Then the conductor records the results in `docs/decisions.md`.
+
+### Task 24: Codex 0.177: the shape recorder sees Codex traffic again; pin moves · D6 fixture
+
+Added 2026-12-14, before the public launch. The weekly client replay is the proof behind the README's `client replay`
+badge, and it now fails for Codex. Evidence (Live run `49298390794`, `workflow_dispatch`, 2026-12-14, job
+`client-replay`; issue #211, opened by the workflow):
+
+- codex-cli `0.177.4` (npm `@latest`): **edit-task gate PASS** (`codex-edit.sh`, Codex → babelgate directly; the
+  fixture test was fixed), so Codex 0.177.4 works through babelgate.
+- `record-codex.sh`: `RECORD WARN: codex-cli 0.177.4 != pinned 0.171.0`, then `RECORD FAIL: no requests recorded`.
+  Codex still finished the edit task in that run, but the recorder log shows only `record-shapes listening on :<port>
+  -> http://localhost:<port>` and no request. `shape-diff` then failed with `ENOENT … codex.jsonl`.
+- Claude Code `2.1.346` in the same run: edit gate PASS, recorded run PASS, shape diff 0 added / 11 removed.
+
+So between 0.171.0 and 0.177.4 Codex changed how it reaches the configured model provider in a way the recorder
+(`scripts/gates/record-shapes.ts`, an HTTP relay) does not capture, or the scratch `config.toml` written by
+`record-codex.sh` no longer routes Codex through the recorder. Which one is unknown; finding out is Step 1.
+Test tooling only: **no change under `src/`**. If the diagnosis shows babelgate itself must change for Codex 0.177
+(a new endpoint, transport or event type), STOP and escalate: that is a product task with its own wire-format
+evidence.
+
+**Files:**
+- Modify: `scripts/gates/record-codex.sh`, `scripts/gates/record-shapes.ts` (only if the transport needs it), their
+  tests beside them (create `scripts/gates/record-codex.test.ts` if none exists, on the `record-claude-code.test.ts`
+  pattern), `scripts/gates/codex-edit.sh` (`CODEX_VERSION` default), `docs/recipes/codex.md` ("tested: codex-cli
+  <v>"), `docs/decisions.md`
+- Modify (fixture, owner-approved under D6, conductor records): `tests/fixtures/codex/recording.jsonl` and, only if
+  the re-recording changes them, `tests/fixtures/codex/recording-responses-lite.jsonl`, `tests/fixtures/codex/turns.json`
+
+**Changes:**
+- Diagnose from primary sources: Codex's release notes and the `openai/codex` source between tags `rust-v0.171.0`
+  and `rust-v0.177.4` for anything touching model providers, `base_url`, `wire_api`, the transport (for example a
+  WebSocket or a different endpoint path), proxy or environment handling, or `config.toml` keys the scratch config
+  uses. Quote the commits or lines found, with links, in the PR body and the decisions entry. No guessed cause.
+- Fix the recorder path so a `codex exec` run through `record-codex.sh` records the requests Codex actually sends.
+  Keep the scratch `CODEX_HOME`, the timeout cap and the "nothing written to the real ~/.codex" behaviour.
+- `record-codex.sh` exits non-zero with a clear message when Codex completes but zero requests were recorded
+  (today it does already; keep that).
+- Move the `CODEX_VERSION` default in `record-codex.sh` and `codex-edit.sh` to the version proven in Step 4, and the
+  recipe's "tested" line with it.
+
+- [ ] **Step 1 (conductor, network):** run `CODEX_VERSION=0.177.4 scripts/gates/record-codex.sh` locally with
+  `LOG_LEVEL=info` and save the recorder log, the babelgate request log (method, path, status only) and the Codex log
+  tail to `tmp/task24/` for the task session. Read alongside the source diff above.
+- [ ] **Step 2: Tests first.** A seeded test that reproduces the cause found in Step 1 (for example the recorder
+  receiving the transport Codex now uses, or the generated `config.toml` containing what 0.177 needs) → FAIL.
+- [ ] **Step 3: Implement.** `./scripts/check.sh` → PASS. PR title `[OWNER REVIEW] gates: Codex 0.177 recorder`.
+  **Commit** `fix(gates): record Codex 0.177 traffic`.
+- [ ] **Step 4 (conductor, network; D6):** on the PR branch, `record-codex.sh` with the current Codex records
+  requests; `shape-diff.ts <new> tests/fixtures/codex/recording.jsonl` output goes in the PR body. If the diff shows
+  added keys or event types, STOP: babelgate may need a product change. The conductor commits the re-recorded fixture
+  only after the owner approves it in the PR (the fixture guard then needs `ALLOW_FIXTURE_CHANGE`, as in Task 2).
+- [ ] **Step 5 (owner, after merge):** dispatch `live.yml` (the app has Actions read only); when `client-replay` is
+  green, the conductor closes #211 with the run link and records the result in `docs/decisions.md`.
