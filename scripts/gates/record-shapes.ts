@@ -395,8 +395,13 @@ const server = http.createServer((req, res) => {
         }
 
         // An SSE reply's event names come from the stream itself, so
-        // its line lands when the stream ends — or closes early (a
-        // client abort still records the events that arrived).
+        // its line lands when the upstream stream ends — or when the
+        // downstream client closes early (a client abort still records
+        // the events that arrived). The downstream close matters for
+        // Responses clients such as Codex: its parser treats
+        // response.completed as terminal and may drop the connection
+        // while this relay's upstream response is still technically
+        // open, so upstream end/close can otherwise never arrive here.
         const contentType = upRes.headers["content-type"];
         if (
           KEEP_ENUMS &&
@@ -427,6 +432,7 @@ const server = http.createServer((req, res) => {
           upRes.on("data", (chunk: Buffer) => sseChunks.push(chunk));
           upRes.on("end", flush);
           upRes.on("close", flush);
+          res.on("close", flush);
         } else {
           appendFileSync(outJsonl, JSON.stringify(line) + "\n");
         }
