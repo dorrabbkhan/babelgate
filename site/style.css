@@ -39,9 +39,9 @@ h1 i::after{content:"";position:absolute;left:0;right:0;bottom:2px;height:3px;bo
 /* the command area shrinks inside the box and scrolls on narrow screens,
    so a long command never widens the page */
 .cmd{min-width:0;overflow-x:auto;white-space:nowrap}
-.typed{display:inline-block;overflow:hidden;white-space:nowrap;width:0;animation:type 1.6s 1.9s steps(44) forwards;vertical-align:bottom}
+.typed{display:inline-block;overflow:hidden;white-space:nowrap;width:0;animation:type 1.6s 1.9s steps(80) forwards;vertical-align:bottom}
 .caret{display:inline-block;width:8px;height:18px;background:#e9ecf3;margin-left:2px;vertical-align:-3px;animation:blink 1s steps(1) infinite}
-@keyframes type{to{width:44ch}}
+@keyframes type{to{width:80ch}}
 @keyframes blink{50%{opacity:0}}
 .copy{flex:none;border:0;border-radius:8px;background:#2a2e38;color:#e9ecf3;padding:7px 12px;font-size:13px;cursor:pointer;transition:background .2s}
 .copy:hover{background:var(--accent)}
