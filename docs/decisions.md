@@ -10623,3 +10623,73 @@ Files: docs/assets/demo.gif, docs/assets/demo-codex.gif, docs/launch/v1.6-launch
   publish npm and GHCR as in v1.5 gate D; submit winget 1.6.1 as a
   new-version PR after `microsoft/winget-pkgs` PR #495165 merges. The
   conductor records those results in this file afterwards.
+
+## v1.6 Task 23 — gate G repeat results for 1.6.1 (2026-12-11/14)
+
+Lines marked "conductor re-check" were read by the conductor from public
+data on 2026-12-14; the rest are the owner's terminal output as reported.
+
+- **Release run `48773206064`** (tag `v1.6.1`): attempt 1 failed in
+  `docker` ("Sign the pushed image") and `release-files` with `Post
+  "https://rekor.sigstore.dev/api/v1/log/entries": giving up after 2
+  attempt(s): status 500: {"code":500,"message":"unexpected result from
+  transparency log"}` — a Sigstore Rekor outage, not a babelgate fault.
+  `docker` passed on attempt 2; `release-files` failed again on attempts
+  2 and 3 (one archive signed, the next got the same 500) and passed on a
+  later re-run. **Conductor re-check:** attempt 6, `completed success`.
+  Nothing was signed outside `release.yml`, and the tag was not moved.
+- **GitHub release (conductor re-check):** `v1.6.1` is the latest
+  release, published 2026-12-12T19:15:42Z, 13 assets.
+- **npm (conductor re-check):** `babelgate@1.6.1`, dist-tag `latest`,
+  integrity
+  `sha512-L19NM+bDPIBXhU4qxl6C2jzFt4e8+yA5lhJ3fmM+2oqwBwf8yPM5mRoiTricDL1Y8V7i8Tyq5sjn6JS9DxDKXw==`.
+- **Checksums, cosign, GHCR, `install.sh`, `npm audit signatures`
+  (owner):** reported as passing ("all steps are ok"); the individual
+  outputs were not pasted, so no figures are recorded here.
+- **Windows (owner):** `install.ps1 -Version 1.6.1` installed a binary
+  printing `babelgate 1.6.1`; `babelgate presets` printed every row with
+  the ASCII ` - ` separator (Task 20 fix confirmed on a real console).
+  `Get-Command babelgate` reports the binary's file version as
+  `24.22.3.0` (Node's): the SEA binary keeps Node's Windows version
+  resource. Follow-up, not planned yet.
+- **Homebrew (owner, `homebrew/brew` Docker image):** tap commit
+  `07d2f6b` ("babelgate 1.6.1", conductor re-check). Install and `brew
+  test` printed `babelgate 1.6.1`; `brew audit --strict` exited 0 with no
+  findings (after `brew trust`). Trust behaviour and the 12 undeclared
+  Linux dependencies: see the next entry.
+- **winget (owner):** the manifests rendered by `scripts/packaging/render.ts
+  --version 1.6.1` from the release `SHA256SUMS` passed `winget validate
+  --manifest`; `winget install --manifest` verified the installer hash,
+  installed, and the `WinGet\Links\babelgate.exe` printed `babelgate
+  1.6.1` with ASCII `presets` rows. Submitted as
+  `microsoft/winget-pkgs` PR #506192 ("New package: dorrabbkhan.babelgate
+  version 1.6.1", commit authored with the GitHub no-reply address);
+  PR #495165 (1.6.0) closed as superseded, so the plan's "after #495165
+  merges" order was not followed (owner, 2026-12-14). Not merged yet;
+  waiting for a moderator.
+- **Windows PowerShell and npm (owner):** with the default execution
+  policy, npm's `babelgate.ps1` and `npm.ps1` shims are blocked
+  ("running scripts is disabled on this system"); `npm.cmd` works. The
+  README npm row now says so.
+
+## Homebrew install line gains `brew trust` (2026-12-14)
+
+- **Evidence (owner, `homebrew/brew` Docker image, formula 1.6.1):** a
+  terminal run (`docker run -it`) asked once during `brew tap`, "Do you
+  want to proceed with the trust change? [y/n]", then installed. A run
+  without a terminal stopped with `Error: Refusing to load formula
+  dorrabbkhan/babelgate/babelgate from untrusted tap
+  dorrabbkhan/babelgate.` `brew trust dorrabbkhan/babelgate` ran without
+  a prompt (`Trusted tap: dorrabbkhan/babelgate`).
+- **Change:** the Homebrew install line in `README.md`, `site/index.html`
+  (hero and macOS tab) and the launch post copy is now `brew trust
+  dorrabbkhan/babelgate && brew install dorrabbkhan/babelgate/babelgate`,
+  which works with and without a terminal. `site/style.css`: the hero
+  typing animation runs to 80ch in 80 steps (was 44, the old line's
+  length); on a 390 px viewport the box clips the line, as it already did
+  for the Linux `curl` tab, and Copy copies the full command.
+- **Open:** in the same image Homebrew added 12 dependencies the formula
+  does not declare (`gcc` 463 MB, `binutils` 135 MB, `glibc` and
+  others). Not yet checked on a regular Linux host or on macOS.
+
+Files: README.md, site/index.html, site/style.css, docs/launch/v1.6-launch.md, docs/decisions.md
